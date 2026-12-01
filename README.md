@@ -21,6 +21,18 @@ npm run build
 
 Local app: `http://127.0.0.1:5173/`
 
+### Design preview (local)
+
+Separate Figma-informed UI under `/preview` — production routes (`/`, `/indikator/*`, `/peta`) stay unchanged; OpenShift deploy is unaffected.
+
+```bash
+npm run dev
+# open http://127.0.0.1:5173/preview
+# also: /preview/indikator · /preview/service · /preview/peta
+```
+
+The live Figma file currently requires login in this environment; the preview approximates from prior exports + design-review notes until API/share access is available.
+
 ### Unmet Need API
 
 - **Postgres** when `DATABASE_URL` or `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` are set (default table `dwh_siga.fa_laporan_dallap_bulanan_tabel10_20rdk`). Example: port **5435**, database **BKKBN** — see [`.env.example`](.env.example).
@@ -80,3 +92,5 @@ Health check path: `/health`. SPA routes fall back to `index.html` (React Router
 ## Design
 
 Figma-driven Overview, 12 indicator detail pages (SIGA notes/stubs), and MapLibre province outline map (`/peta`) without invented wilayah values.
+
+New design file (login required for agents): [Dashboard Indikator Prioritas Program KBKR](https://www.figma.com/design/qmVh3w6iWeXdcbAyZRIV9u/Dashboard-Indikator-Prioritas-Program-Keluarga-Berencana-dan-Kesehatan-Reproduksi?node-id=0-1). Local approximation: `/preview`.

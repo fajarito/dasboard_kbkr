@@ -12,6 +12,10 @@ import { PetaCapaianPage } from './pages/PetaCapaianPage'
 import { UnmetNeedDetailPage } from './pages/UnmetNeedDetailPage'
 import { WilayahKhususDetailPage } from './pages/WilayahKhususDetailPage'
 import { remainingIndicators } from './data/remainingIndicators'
+import { PreviewIndicatorsPage } from './preview/PreviewIndicatorsPage'
+import { PreviewOverviewPage } from './preview/PreviewOverviewPage'
+import { PreviewPetaPage } from './preview/PreviewPetaPage'
+import { PreviewServicePage } from './preview/PreviewServicePage'
 
 export default function App() {
   return (
@@ -45,6 +49,13 @@ export default function App() {
           />
         ))}
         <Route path="/indikator" element={<Navigate to="/indikator/mcpr" replace />} />
+
+        {/* Local design preview — does not change production IA or OpenShift deploy */}
+        <Route path="/preview" element={<PreviewOverviewPage />} />
+        <Route path="/preview/indikator" element={<PreviewIndicatorsPage />} />
+        <Route path="/preview/service" element={<PreviewServicePage />} />
+        <Route path="/preview/peta" element={<PreviewPetaPage />} />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
