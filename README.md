@@ -23,15 +23,15 @@ Local app: `http://127.0.0.1:5173/`
 
 ### Design preview (local)
 
-Separate Figma-informed UI under `/preview` — production routes (`/`, `/indikator/*`, `/peta`) stay unchanged; OpenShift deploy is unaffected.
+Figma-informed **KBKR Intelligence** UI under `/preview` — production routes (`/`, `/indikator/*`, `/peta`) stay unchanged; OpenShift deploy is unaffected.
 
 ```bash
 npm run dev
-# open http://127.0.0.1:5173/preview
-# also: /preview/indikator · /preview/service · /preview/peta
+# http://127.0.0.1:5173/preview
+# /preview/eksplorasi · /preview/analisis · /preview/profil · /preview/kualitas
 ```
 
-The live Figma file currently requires login in this environment; the preview approximates from prior exports + design-review notes until API/share access is available.
+Public Figma frames are viewable; Dev Mode inspect still needs login. Preview tokens/layout are matched from screenshots.
 
 ### Unmet Need API
 
