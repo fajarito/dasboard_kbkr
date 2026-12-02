@@ -1,205 +1,331 @@
-import { Link } from 'react-router-dom'
-import { IndonesiaChoroplethMap } from '../components/IndonesiaChoroplethMap'
-import { mapIndicatorById, valuesByCode } from '../data/mapIndicators'
-import { provinceRanking } from './previewData'
+import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  nationalIndicators,
+  simulatedProvinces,
+  wilayahIndicators,
+} from './previewData'
+import { BlueLegendBar, PreviewIndonesiaMap } from './PreviewIndonesiaMap'
+import { PreviewModal, type PreviewModalKind } from './PreviewModals'
 import { PreviewShell } from './PreviewShell'
-import { Card, SectionEyebrow, StatusChip } from './ui'
-
-const demand = mapIndicatorById['demand-satisfied']
-const demandByCode = valuesByCode(demand.getRows())
-
-const metricCards = [
-  {
-    title: 'Nilai rutin SIGA',
-    value: '—',
-    chip: { status: 'rutin' as const, label: 'Data rutin' },
-    note: 'Belum tersedia',
-  },
-  {
-    title: 'Estimasi terkoreksi',
-    value: '—',
-    chip: { status: 'penyesuaian' as const, label: 'Estimasi penyesuaian' },
-    note: 'Belum tersedia',
-  },
-  {
-    title: 'Estimasi model',
-    value: '—',
-    chip: { status: 'model' as const, label: 'Model rekomendasi' },
-    note: 'Belum tersedia',
-  },
-  {
-    title: 'Tolok ukur PK25',
-    value: '81,00–85,11%',
-    chip: { status: 'referensi' as const, label: 'Data referensi' },
-    note: 'Referensi Portal PK25',
-  },
-]
+import {
+  Card,
+  EmptyTrendPlot,
+  FilterDropdown,
+  SectionEyebrow,
+  StatusChip,
+} from './ui'
 
 export function AnalisisIndikatorPage() {
+  const [searchParams] = useSearchParams()
+  const slugParam = searchParams.get('indikator')
+
+  const initialIndicator =
+    wilayahIndicators.find((i) => i.slug === slugParam)?.label ??
+    wilayahIndicators[0].label
+
+  const [selectedInd, setSelectedInd] = useState(initialIndicator)
+  const [periode, setPeriode] = useState('PK25')
+  const [wilayah, setWilayah] = useState('Nasional')
+  const [modal, setModal] = useState<PreviewModalKind>(null)
+
+  const currentWilayahInd =
+    wilayahIndicators.find(
+      (i) => i.label.toLowerCase() === selectedInd.toLowerCase()
+    ) ?? wilayahIndicators[0]
+
+  const matchingNational = nationalIndicators.find(
+    (n) => n.slug === currentWilayahInd.slug
+  )
+
+  const { valuesByCode, nameByCode } = useMemo(() => {
+    const vals: Record<number, number> = {}
+    const names: Record<number, string> = {}
+    for (const p of simulatedProvinces) {
+      vals[p.code] = p.demandSatisfied
+      names[p.code] = p.name
+    }
+    return { valuesByCode: vals, nameByCode: names }
+  }, [])
+
+  const kpiCards = [
+    {
+      label: 'Nilai rutin SIGA',
+      value: '—',
+      sub: 'Pelaporan fasilitas kesehatan belum terhubung',
+      status: 'belum' as const,
+      statusLabel: 'Belum tersedia',
+    },
+    {
+      label: 'Estimasi terkoreksi',
+      value: '—',
+      sub: 'Penyesuaian kelengkapan pelaporan',
+      status: 'belum' as const,
+      statusLabel: 'Belum tersedia',
+    },
+    {
+      label: 'Estimasi model',
+      value: '—',
+      sub: 'Pemodelan statistik SAE / Bayesian',
+      status: 'belum' as const,
+      statusLabel: 'Belum tersedia',
+    },
+    {
+      label: 'Tolok ukur PK25',
+      value: currentWilayahInd.pk25,
+      sub: 'Referensi nasional Pendataan Keluarga 2025',
+      status: matchingNational?.status ?? ('referensi' as const),
+      statusLabel: matchingNational?.statusLabel ?? 'Referensi PK25',
+    },
+  ]
+
+  const topRanking = useMemo(
+    () =>
+      [...simulatedProvinces]
+        .sort((a, b) => b.demandSatisfied - a.demandSatisfied)
+        .slice(0, 8),
+    []
+  )
+
   return (
     <PreviewShell>
-      <div className="space-y-2">
-        <SectionEyebrow>Wilayah aktif · Nasional</SectionEyebrow>
-        <h1 className="text-[28px] font-extrabold tracking-tight text-iq-navy">
-          Demand Satisfied
+      {/* Header matching figma-analisis-indikator-1-top */}
+      <div>
+        <SectionEyebrow>Analisis mendalam</SectionEyebrow>
+        <h1 className="mt-1 text-[25px] leading-tight font-extrabold tracking-tight text-iq-navy">
+          Analisis Indikator
         </h1>
-        <p className="max-w-2xl text-[13px] text-slate-500">
-          Persentase kebutuhan ber-KB yang terpenuhi dengan kontrasepsi modern.
+        <p className="mt-1 text-[12.5px] text-slate-500">
+          Perbandingan nilai rutin SIGA, estimasi model, tren historis, dan
+          sebaran antarwilayah untuk satu indikator terpilih.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#d7e8f8] bg-[#f3f8fd] px-4 py-3 text-[12px] text-slate-600">
-        <span className="font-semibold text-iq-navy">
-          Referensi Portal PK25
-        </span>{' '}
-        · Bukan capaian rutin dalam SIGA
-        <span className="ml-3 inline-flex rounded-lg border border-iq-line bg-white px-2.5 py-1 text-[11px] font-semibold text-iq-navy">
-          Demand Satisfied ▾
-        </span>
-      </div>
+      {/* Filter Bar */}
+      <Card className="p-4!">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <FilterDropdown
+            label="Indikator terpilih"
+            value={selectedInd}
+            onClick={() => setModal('indikator')}
+          />
+          <FilterDropdown
+            label="Periode observasi"
+            value={periode}
+            onClick={() => setModal('periode')}
+          />
+          <FilterDropdown
+            label="Wilayah"
+            value={wilayah}
+            onClick={() => setModal('wilayah')}
+          />
+        </div>
+      </Card>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {metricCards.map((card) => (
-          <Card key={card.title}>
-            <p className="text-[12px] font-semibold text-slate-500">
-              {card.title}
-            </p>
-            <p className="mt-3 text-[28px] leading-none font-extrabold text-iq-navy">
-              {card.value}
-            </p>
-            <div className="mt-3">
-              <StatusChip status={card.chip.status} label={card.chip.label} />
+      {/* 4 Comparison KPI Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {kpiCards.map((k) => (
+          <Card key={k.label} className="flex flex-col justify-between p-4!">
+            <div>
+              <p className="text-[11.5px] font-semibold text-slate-500">
+                {k.label}
+              </p>
+              <p
+                className={`mt-2 text-[22px] leading-none font-extrabold tabular-nums ${
+                  k.value === '—' ? 'text-slate-300' : 'text-iq-navy'
+                }`}
+              >
+                {k.value}
+              </p>
+              <p className="mt-2 text-[11px] leading-snug text-slate-400">
+                {k.sub}
+              </p>
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">{card.note}</p>
+            <div className="mt-3 pt-1">
+              <StatusChip status={k.status} label={k.statusLabel} />
+            </div>
           </Card>
         ))}
       </div>
 
-      <Card>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[15px] font-bold text-iq-navy">Tren historis</h2>
-            <p className="text-[11px] text-slate-400">
-              Belum ada seri waktu tervalidasi
-            </p>
+      {/* Trend + Spatial Distribution Row */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.1fr_1.35fr]">
+        <Card className="flex flex-col">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-[14.5px] font-bold text-iq-navy">
+                Tren historis indikator
+              </h2>
+              <p className="mt-0.5 text-[11.5px] text-slate-400">
+                {currentWilayahInd.label} • SIGA rutin vs estimasi model vs PK25
+              </p>
+            </div>
+            <StatusChip status="belum" label="Belum tersedia" />
           </div>
-          <StatusChip status="belum" label="Belum tersedia" />
-        </div>
-        <div className="rounded-xl border border-dashed border-iq-line bg-iq-bg/70 px-4 py-12 text-center text-[13px] text-slate-500">
-          Belum ada seri waktu tervalidasi.
-        </div>
-      </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[15px] font-bold text-iq-navy">
-              Distribusi regional
-            </h2>
-            <StatusChip status="simulasi" label="Simulasi" />
+          <div className="mt-4 flex-1">
+            <EmptyTrendPlot
+              message="Rangkaian waktu historis belum tersedia"
+              xLabel="Periode observasi sebanding"
+              heightClassName="h-[245px]"
+            />
           </div>
-          <IndonesiaChoroplethMap
-            heightClassName="h-[240px]"
-            showLegend={false}
-            valuesByCode={demandByCode}
-            valueKind={demand.kind}
-            higherIsBetter={demand.higherIsBetter}
-            formatValue={demand.formatValue}
-            legendTitle="Demand Satisfied"
-          />
-          <Link
-            to="/preview/eksplorasi"
-            className="mt-3 inline-flex text-[12px] font-semibold text-iq-blue hover:underline"
-          >
-            Buka eksplorasi geografis →
-          </Link>
         </Card>
 
-        <Card>
-          <h2 className="text-[15px] font-bold text-iq-navy">
-            Cakupan & kualitas data
-          </h2>
-          <ul className="mt-4 space-y-3 text-[13px]">
-            <li className="flex items-center justify-between border-b border-iq-line/70 pb-2">
-              <span className="text-slate-500">Kelengkapan pelaporan</span>
-              <StatusChip status="validasi" label="Belum dinilai" />
-            </li>
-            <li className="flex items-center justify-between border-b border-iq-line/70 pb-2">
-              <span className="text-slate-500">Kabupaten/kota tercakup</span>
-              <span className="font-semibold">— / 514</span>
-            </li>
-            <li className="flex items-center justify-between">
-              <span className="text-slate-500">Status validasi</span>
-              <StatusChip status="validasi" label="Belum dinilai" />
-            </li>
-          </ul>
-          <Link
-            to="/preview/kualitas"
-            className="mt-4 inline-flex text-[12px] font-semibold text-iq-blue hover:underline"
-          >
-            Tinjau kualitas data →
-          </Link>
+        <Card className="flex flex-col">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-[14.5px] font-bold text-iq-navy">
+                Sebaran geografis
+              </h2>
+              <p className="mt-0.5 text-[11.5px] text-slate-400">
+                Peta ilustratif tingkat provinsi • {currentWilayahInd.label}
+              </p>
+            </div>
+            <StatusChip status="simulasi-amber" label="Simulasi" />
+          </div>
+
+          <div className="mt-3 flex-1">
+            <PreviewIndonesiaMap
+              heightClassName="h-[240px]"
+              valuesByCode={valuesByCode}
+              nameByCode={nameByCode}
+            />
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <BlueLegendBar />
+            <Link
+              to="/preview/eksplorasi"
+              className="text-[11.5px] font-semibold text-iq-blue hover:underline"
+            >
+              Eksplorasi penuh →
+            </Link>
+          </div>
         </Card>
       </div>
 
-      <Card>
-        <h2 className="text-[15px] font-bold text-iq-navy">Peringkat wilayah</h2>
-        <div className="mt-3 overflow-x-auto">
-          <table className="min-w-full text-left text-[12px]">
-            <thead className="text-slate-400">
-              <tr>
-                <th className="py-2 pr-3 font-semibold">Wilayah</th>
-                <th className="py-2 pr-3 font-semibold">Nilai rutin</th>
-                <th className="py-2 pr-3 font-semibold">Estimasi</th>
-                <th className="py-2 pr-3 font-semibold">Selisih nasional</th>
-                <th className="py-2 font-semibold">Kualitas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {provinceRanking.map((row) => (
-                <tr key={row.name} className="border-t border-iq-line/70">
-                  <td className="py-2.5 pr-3 font-semibold text-iq-navy">
-                    {row.name}
-                  </td>
-                  <td className="py-2.5 pr-3 text-slate-400">—</td>
-                  <td className="py-2.5 pr-3 tabular-nums">{row.value}</td>
-                  <td className="py-2.5 pr-3 text-slate-400">—</td>
-                  <td className="py-2.5">
-                    <StatusChip status="simulasi" label="Simulasi" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      {/* Bottom Row matching figma-analisis-indikator-2-bottom: Coverage + Ranking + Methodology */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.45fr]">
+        <div className="space-y-4">
+          <Card>
+            <h2 className="text-[14.5px] font-bold text-iq-navy">
+              Cakupan &amp; kualitas data
+            </h2>
+            <p className="mt-0.5 text-[11.5px] text-slate-400">
+              Kelengkapan kabupaten/kota untuk indikator terpilih
+            </p>
 
-      <Card>
-        <h2 className="text-[15px] font-bold text-iq-navy">
-          Metodologi & sumber data
-        </h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {[
-            ['Referensi', 'Portal PK25 sebagai tolok ukur nasional.'],
-            [
-              'Penyesuaian & proksi',
-              'Estimasi terkoreksi belum tersedia pada prototipe.',
-            ],
-            [
-              'Interpretasi',
-              'Nilai simulasi tidak untuk publikasi statistik resmi.',
-            ],
-          ].map(([title, body]) => (
-            <div
-              key={title}
-              className="rounded-xl border border-iq-line bg-iq-bg/60 p-3"
-            >
-              <p className="text-[12px] font-bold text-iq-navy">{title}</p>
-              <p className="mt-1 text-[12px] text-slate-500">{body}</p>
+            <div className="mt-4 flex items-baseline justify-between">
+              <span className="text-[24px] font-extrabold text-slate-300 tabular-nums">
+                — / 514
+              </span>
+              <span className="text-[11.5px] font-semibold text-slate-400">
+                kabupaten/kota
+              </span>
             </div>
-          ))}
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-iq-bg">
+              <div className="h-full w-0 rounded-full bg-iq-blue" />
+            </div>
+            <p className="mt-2.5 text-[11.5px] leading-relaxed text-slate-500">
+              Audit kelengkapan pelaporan SIGA dan rentang ketidakpastian model
+              akan ditampilkan setelah integrasi pipeline pemodelan selesai.
+            </p>
+          </Card>
+
+          <Card>
+            <h2 className="text-[14.5px] font-bold text-iq-navy">
+              Metodologi &amp; sumber data
+            </h2>
+            <dl className="mt-3 space-y-2.5 text-[12px]">
+              <div className="flex justify-between gap-3 border-b border-iq-line/70 pb-2">
+                <dt className="text-slate-500">Definisi indikator</dt>
+                <dd className="text-right font-semibold text-iq-navy">
+                  {currentWilayahInd.label}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 border-b border-iq-line/70 pb-2">
+                <dt className="text-slate-500">Ringkasan</dt>
+                <dd className="max-w-[230px] text-right text-[11.5px] text-slate-600">
+                  {currentWilayahInd.blurb}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Sumber rujukan</dt>
+                <dd className="text-right font-semibold text-iq-navy">
+                  PK25 • SIGA • Estimasi model
+                </dd>
+              </div>
+            </dl>
+          </Card>
         </div>
-      </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[14.5px] font-bold text-iq-navy">
+                Peringkat wilayah
+              </h2>
+              <p className="mt-0.5 text-[11.5px] text-slate-400">
+                Urutan provinsi berdasarkan nilai simulasi • bukan statistik
+                resmi
+              </p>
+            </div>
+            <StatusChip status="simulasi-amber" label="Simulasi" />
+          </div>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-[12px]">
+              <thead>
+                <tr className="border-b border-iq-line text-[10.5px] font-bold tracking-[0.06em] text-slate-400 uppercase">
+                  <th className="py-2 pr-3">#</th>
+                  <th className="py-2 pr-3">Provinsi</th>
+                  <th className="py-2 pr-3 text-right">Demand Satisfied</th>
+                  <th className="py-2 pr-3 text-right">mCPR</th>
+                  <th className="py-2 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-iq-line/60">
+                {topRanking.map((p, idx) => (
+                  <tr key={p.code} className="hover:bg-iq-bg/60">
+                    <td className="py-2.5 pr-3 font-bold text-slate-400 tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </td>
+                    <td className="py-2.5 pr-3 font-semibold text-iq-navy">
+                      {p.name}
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-bold text-iq-navy tabular-nums">
+                      {p.demandSatisfied.toFixed(1).replace('.', ',')}%
+                    </td>
+                    <td className="py-2.5 pr-3 text-right text-slate-600 tabular-nums">
+                      {p.mcpr.toFixed(1).replace('.', ',')}%
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <Link
+                        to="/preview/profil"
+                        className="font-semibold text-iq-blue hover:underline"
+                      >
+                        Profil →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+
+      <PreviewModal
+        open={modal}
+        onClose={() => setModal(null)}
+        selectedIndicator={selectedInd}
+        onSelectIndicator={setSelectedInd}
+        selectedPeriode={periode}
+        onSelectPeriode={setPeriode}
+        selectedWilayah={wilayah}
+        onSelectWilayah={setWilayah}
+      />
     </PreviewShell>
   )
 }

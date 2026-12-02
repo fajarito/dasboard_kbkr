@@ -57,8 +57,16 @@ export default function App() {
         {/* Local Figma preview — production IA / OpenShift unchanged */}
         <Route path="/preview" element={<DashboardNasionalPage />} />
         <Route path="/preview/eksplorasi" element={<EksplorasiGeografisPage />} />
+        <Route
+          path="/preview/eksplorasi/jawa-barat"
+          element={<EksplorasiGeografisPage initialScope="jawa-barat" />}
+        />
         <Route path="/preview/analisis" element={<AnalisisIndikatorPage />} />
         <Route path="/preview/profil" element={<ProfilWilayahPage />} />
+        <Route
+          path="/preview/profil/bogor"
+          element={<ProfilWilayahPage region="bogor" />}
+        />
         <Route path="/preview/kualitas" element={<KualitasDataPage />} />
         <Route
           path="/preview/indikator"
