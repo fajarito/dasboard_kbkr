@@ -12,6 +12,11 @@ import { PetaCapaianPage } from './pages/PetaCapaianPage'
 import { UnmetNeedDetailPage } from './pages/UnmetNeedDetailPage'
 import { WilayahKhususDetailPage } from './pages/WilayahKhususDetailPage'
 import { remainingIndicators } from './data/remainingIndicators'
+import { AnalisisIndikatorPage } from './preview/AnalisisIndikatorPage'
+import { DashboardNasionalPage } from './preview/DashboardNasionalPage'
+import { EksplorasiGeografisPage } from './preview/EksplorasiGeografisPage'
+import { KualitasDataPage } from './preview/KualitasDataPage'
+import { ProfilWilayahPage } from './preview/ProfilWilayahPage'
 
 export default function App() {
   return (
@@ -44,7 +49,38 @@ export default function App() {
             element={<GenericIndicatorDetailPage config={config} />}
           />
         ))}
-        <Route path="/indikator" element={<Navigate to="/indikator/mcpr" replace />} />
+        <Route
+          path="/indikator"
+          element={<Navigate to="/indikator/mcpr" replace />}
+        />
+
+        {/* Local Figma preview — production IA / OpenShift unchanged */}
+        <Route path="/preview" element={<DashboardNasionalPage />} />
+        <Route path="/preview/eksplorasi" element={<EksplorasiGeografisPage />} />
+        <Route
+          path="/preview/eksplorasi/jawa-barat"
+          element={<EksplorasiGeografisPage initialScope="jawa-barat" />}
+        />
+        <Route path="/preview/analisis" element={<AnalisisIndikatorPage />} />
+        <Route path="/preview/profil" element={<ProfilWilayahPage />} />
+        <Route
+          path="/preview/profil/bogor"
+          element={<ProfilWilayahPage region="bogor" />}
+        />
+        <Route path="/preview/kualitas" element={<KualitasDataPage />} />
+        <Route
+          path="/preview/indikator"
+          element={<Navigate to="/preview/analisis" replace />}
+        />
+        <Route
+          path="/preview/service"
+          element={<Navigate to="/preview/kualitas" replace />}
+        />
+        <Route
+          path="/preview/peta"
+          element={<Navigate to="/preview/eksplorasi" replace />}
+        />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

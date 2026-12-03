@@ -28,6 +28,25 @@
   --color-input: #16a34a;
   --color-proses: #2563eb;
   --color-output: #7c3aed;
+
+  /* KBKR Intelligence preview tokens (pixel-sampled from Figma frames) */
+  --color-iq-navy: #142e4e;
+  --color-iq-navy-deep: #1c3658;
+  --color-iq-navy-active: #284a73;
+  --color-iq-blue: #2878c8;
+  --color-iq-blue-soft: #ecf4fc;
+  --color-iq-bg: #f4f6fa;
+  --color-iq-line: #dfe6f0;
+  --color-iq-mcpr: #2878c8;
+  --color-iq-unmet: #d4537a;
+  --color-iq-demand: #1e9678;
+  --color-iq-sim: #b46a1e;
+  --color-iq-sim-bg: #fef3e2;
+  --color-iq-ref: #1f7a55;
+  --color-iq-ref-bg: #ecf8f4;
+  --color-iq-violet: #6b46c1;
+  --color-iq-violet-bg: #f3eefd;
+  --color-iq-muted-bg: #f0f2f6;
 }
 
 * {
