@@ -61,11 +61,13 @@ export function YoyChange({
 
   return (
     <p
-      className={`mt-2 inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums ${tone}`}
+      className={`mt-2 inline-flex items-start gap-1 text-[11px] leading-snug font-semibold tabular-nums ${tone}`}
     >
-      <span aria-hidden>{arrow}</span>
+      <span aria-hidden className="mt-px">
+        {arrow}
+      </span>
       <span>
-        {formatYoyDelta(yoy.delta)} poin vs {yoy.previousYear}
+        {formatYoyDelta(yoy.delta)} dibandingkan tahun lalu
       </span>
     </p>
   )
