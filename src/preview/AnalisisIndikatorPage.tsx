@@ -267,7 +267,7 @@ export function AnalisisIndikatorPage() {
               />
             </div>
             <p className="mt-2.5 text-[11.5px] leading-relaxed text-slate-500">
-              Kabupaten/kota tanpa nilai estimasi 2026 ditampilkan sebagai data
+              Kabupaten/kota tanpa Nilai Hasil Pemodelan 2026 ditampilkan sebagai data
               belum tersedia.
             </p>
           </Card>

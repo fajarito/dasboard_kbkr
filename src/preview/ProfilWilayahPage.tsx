@@ -221,7 +221,7 @@ export function ProfilWilayahPage() {
               12 indikator wilayah
             </h2>
             <p className="mt-0.5 text-[11.5px] text-slate-400">
-              Nilai estimasi 2026 dibandingkan terhadap tolok ukur Nasional PK25
+              Nilai Hasil Pemodelan 2026 dibandingkan terhadap tolok ukur Nasional PK25
             </p>
           </div>
           <StatusChip status="model" label="Estimasi 2026" />
