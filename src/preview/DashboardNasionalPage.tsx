@@ -177,7 +177,7 @@ export function DashboardNasionalPage() {
         <div className="space-y-1.5">
           <SectionEyebrow>{eyebrow}</SectionEyebrow>
           <h1 className="max-w-3xl text-[26px] leading-[1.2] font-extrabold tracking-tight text-iq-navy sm:text-[29px]">
-            Ringkasan Nasional
+            Dashboard Utama
           </h1>
           <p className="text-[13px] text-slate-500">
             Capaian 12 indikator prioritas KBKR · {wilayah.label}.

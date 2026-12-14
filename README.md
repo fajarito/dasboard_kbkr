@@ -27,7 +27,7 @@ The new **KBKR ANALYTICS** dashboard is the homepage. Estimasi 2026 figures come
 
 ```bash
 npm run dev
-# http://127.0.0.1:5173/            Ringkasan Nasional
+# http://127.0.0.1:5173/            Dashboard Utama
 # /eksplorasi                      Peta Indikator
 # /analisis                        Analisis Indikator
 # /profil/jawa-barat               Profil Wilayah
