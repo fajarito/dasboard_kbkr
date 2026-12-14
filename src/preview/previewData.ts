@@ -3,7 +3,6 @@ import {
   estimasiProvinces,
   formatEstimasiPct,
   pk25Label,
-  statusChipFor,
 } from '../data/estimasi2026'
 import {
   analisisPath,
@@ -29,8 +28,6 @@ export type IqIndicator = {
   slug: string
   label: string
   value: string
-  status: IqStatus
-  statusLabel: string
   pk25: string
   blurb: string
   caption: string
@@ -59,14 +56,11 @@ const blurbs: Record<string, string> = {
 export const nationalIndicators: IqIndicator[] = estimasiIndicators.map(
   (indicator) => {
     const value = indicator.national.nilai2026
-    const chip = statusChipFor(indicator, value)
     return {
       id: indicator.id,
       slug: indicator.slug,
       label: indicator.label,
       value: formatEstimasiPct(value),
-      status: chip.status,
-      statusLabel: chip.label,
       pk25: pk25Label(indicator),
       blurb: blurbs[indicator.slug] ?? indicator.label,
       caption: indicator.caption,
@@ -82,6 +76,10 @@ export const wilayahIndicators = estimasiIndicators.map((indicator) => ({
   blurb: blurbs[indicator.slug] ?? indicator.label,
   caption: indicator.caption,
 }))
+
+export const SUMBER_DATA_LABEL = 'Sumber data'
+export const SUMBER_DATA_MODEL = 'Data Model'
+export const SUMBER_DATA_PK2025 = 'PK 2025'
 
 export const previewNav = [
   { id: '01', label: 'Dashboard Nasional', to: homePath },

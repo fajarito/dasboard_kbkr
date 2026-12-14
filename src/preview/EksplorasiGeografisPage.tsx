@@ -12,6 +12,7 @@ import {
 } from '../data/estimasi2026'
 import {
   readStoredWilayahLabel,
+  SUMBER_DATA_MODEL,
   wilayahIndicators,
   writeStoredWilayahLabel,
 } from './previewData'
@@ -45,8 +46,8 @@ export function EksplorasiGeografisPage() {
   }, [provinsiSlug, navigate])
 
   const [selectedInd, setSelectedInd] = useState(wilayahIndicators[0].label)
-  const [periode, setPeriode] = useState('Estimasi 2026')
-  const [sumber, setSumber] = useState('Estimasi 2026')
+  const [periode, setPeriode] = useState(SUMBER_DATA_MODEL)
+  const [sumber, setSumber] = useState(SUMBER_DATA_MODEL)
   const [modal, setModal] = useState<PreviewModalKind>(null)
   const [search, setSearch] = useState('')
   const [sortDesc, setSortDesc] = useState(true)

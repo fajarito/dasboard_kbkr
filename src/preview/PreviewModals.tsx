@@ -7,7 +7,11 @@ import {
   kabupatenInProvince,
   parseWilayahLabel,
 } from '../data/estimasi2026'
-import { wilayahIndicators } from './previewData'
+import {
+  SUMBER_DATA_MODEL,
+  SUMBER_DATA_PK2025,
+  wilayahIndicators,
+} from './previewData'
 
 export type PreviewModalKind =
   | null
@@ -31,7 +35,7 @@ type PreviewModalProps = {
 }
 
 const sumberOptions = [
-  { label: 'Estimasi 2026', disabled: false },
+  { label: SUMBER_DATA_MODEL, disabled: false },
   { label: 'Referensi resmi PK25', disabled: false },
   { label: 'SIGA rutin', disabled: false },
 ]
@@ -41,9 +45,9 @@ export function PreviewModal({
   onClose,
   selectedIndicator = 'Demand Satisfied',
   onSelectIndicator,
-  selectedPeriode = 'Estimasi 2026',
+  selectedPeriode = SUMBER_DATA_MODEL,
   onSelectPeriode,
-  selectedSumber = 'Estimasi 2026',
+  selectedSumber = SUMBER_DATA_MODEL,
   onSelectSumber,
   selectedWilayah = 'Nasional',
   onSelectWilayah,
@@ -153,7 +157,7 @@ export function PreviewModal({
           <>
             <div className="flex items-start justify-between border-b border-iq-line px-4 py-3.5">
               <h3 className="text-[14px] font-bold text-iq-navy">
-                Pilih periode
+                Pilih sumber data
               </h3>
               <button
                 type="button"
@@ -165,7 +169,7 @@ export function PreviewModal({
               </button>
             </div>
             <div className="space-y-1.5 p-3">
-              {['Estimasi 2026', 'PK 2025'].map((label) => (
+              {[SUMBER_DATA_MODEL, SUMBER_DATA_PK2025].map((label) => (
                 <button
                   key={label}
                   type="button"
@@ -181,8 +185,8 @@ export function PreviewModal({
                 >
                   <p className="text-[13px] font-bold">{label}</p>
                   <p className="text-[11px] text-slate-500">
-                    {label === 'Estimasi 2026'
-                      ? 'Estimasi nasional, provinsi, dan kabupaten/kota'
+                    {label === SUMBER_DATA_MODEL
+                      ? 'Nilai model 2026 nasional, provinsi, dan kabupaten/kota'
                       : 'Nilai resmi Pendataan Keluarga 2025'}
                   </p>
                 </button>

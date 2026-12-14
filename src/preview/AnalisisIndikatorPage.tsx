@@ -8,12 +8,14 @@ import {
   mapValuesForIndicator,
   parseWilayahLabel,
   rankedRegions,
-  statusChipFor,
   trendForIndicator,
   valueForWilayah,
+  yoyChangeForWilayah,
 } from '../data/estimasi2026'
 import {
   readStoredWilayahLabel,
+  SUMBER_DATA_LABEL,
+  SUMBER_DATA_MODEL,
   wilayahIndicators,
   writeStoredWilayahLabel,
 } from './previewData'
@@ -27,6 +29,7 @@ import {
   FilterDropdown,
   SectionEyebrow,
   StatusChip,
+  YoyChange,
 } from './ui'
 
 export function AnalisisIndikatorPage() {
@@ -38,7 +41,7 @@ export function AnalisisIndikatorPage() {
     wilayahIndicators[0].label
 
   const [selectedInd, setSelectedInd] = useState(initialIndicator)
-  const [periode, setPeriode] = useState('Estimasi 2026')
+  const [periode, setPeriode] = useState(SUMBER_DATA_MODEL)
   const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
   const [modal, setModal] = useState<PreviewModalKind>(null)
 
@@ -57,7 +60,7 @@ export function AnalisisIndikatorPage() {
         ? wilayah.province.pk2025[indicator.slug]
         : wilayah.kabupaten.pk2025[indicator.slug]
   const displayValue = periode === 'PK 2025' ? pkValue : estimasiValue
-  const chip = statusChipFor(indicator, displayValue ?? null)
+  const yoy = yoyChangeForWilayah(indicator.slug, wilayah, periode)
   const mapData = mapValuesForIndicator(indicator.slug, wilayah)
   const trend = trendForIndicator(indicator.slug, wilayah)
 
@@ -77,11 +80,10 @@ export function AnalisisIndikatorPage() {
 
   const kpiCards = [
     {
-      label: 'Estimasi 2026',
+      label: 'Nilai 2026',
       value: formatEstimasiPct(estimasiValue),
       sub: `${indicator.caption} · ${wilayah.label}`,
-      status: statusChipFor(indicator, estimasiValue).status,
-      statusLabel: statusChipFor(indicator, estimasiValue).label,
+      yoy: yoyChangeForWilayah(indicator.slug, wilayah, 'Data Model'),
     },
     {
       label: 'Tolok ukur PK25',
@@ -90,22 +92,19 @@ export function AnalisisIndikatorPage() {
         wilayah.level === 'nasional'
           ? 'Referensi nasional Pendataan Keluarga 2025'
           : 'Nilai PK 2025 pada wilayah terpilih',
-      status: pkValue == null ? ('belum' as const) : ('referensi' as const),
-      statusLabel: pkValue == null ? 'Data belum tersedia' : 'Referensi PK25',
+      yoy: yoyChangeForWilayah(indicator.slug, wilayah, 'PK 2025'),
     },
     {
       label: 'Nilai ditampilkan',
       value: formatEstimasiPct(displayValue ?? null),
-      sub: periode,
-      status: chip.status,
-      statusLabel: chip.label,
+      sub: periode === 'PK 2025' ? 'PK 2025' : SUMBER_DATA_MODEL,
+      yoy,
     },
     {
-      label: 'Cakupan estimasi kab/kota',
+      label: 'Cakupan kab/kota',
       value: `${covered}`,
       sub: `${coverageUniverse.length} kabupaten/kota pada lingkup terpilih`,
-      status: covered ? ('model' as const) : ('belum' as const),
-      statusLabel: covered ? 'Estimasi tersedia' : 'Data belum tersedia',
+      yoy: null,
     },
   ]
 
@@ -130,7 +129,7 @@ export function AnalisisIndikatorPage() {
             onClick={() => setModal('indikator')}
           />
           <FilterDropdown
-            label="Periode observasi"
+            label={SUMBER_DATA_LABEL}
             value={periode}
             onClick={() => setModal('periode')}
           />
@@ -156,12 +155,13 @@ export function AnalisisIndikatorPage() {
               >
                 {k.value}
               </p>
-              <p className="mt-2 text-[11px] leading-snug text-slate-400">
-                {k.sub}
-              </p>
-            </div>
-            <div className="mt-3 pt-1">
-              <StatusChip status={k.status} label={k.statusLabel} />
+              {k.yoy ? (
+                <YoyChange yoy={k.yoy} />
+              ) : (
+                <p className="mt-2 text-[11px] leading-snug text-slate-400">
+                  {k.sub}
+                </p>
+              )}
             </div>
           </Card>
         ))}
