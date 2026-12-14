@@ -6,9 +6,9 @@ import {
   formatEstimasiPct,
   kabupatenInProvince,
   provinceByWilayahSlug,
-  statusChipFor,
   trendForIndicator,
   wilayahFromParams,
+  yoyChangeForWilayah,
 } from '../data/estimasi2026'
 import { wilayahIndicators } from './previewData'
 import { PreviewShell } from './PreviewShell'
@@ -19,7 +19,7 @@ import {
   profilProvinsiPath,
 } from './paths'
 import { TrendPlot } from './TrendPlot'
-import { Card, StatusChip } from './ui'
+import { Card, StatusChip, YoyChange } from './ui'
 
 const DEFAULT_PROVINCE = 'jawa-barat'
 
@@ -36,31 +36,39 @@ export function ProfilWilayahPage() {
 
   const heroStats = [
     {
+      slug: 'demand-satisfied',
       label: 'Demand Satisfied',
       value: formatEstimasiPct(
         isKab
           ? kab?.nilai2026['demand-satisfied']
           : province.nilai2026['demand-satisfied'],
       ),
-      note: 'Estimasi 2026',
+      yoy: yoyChangeForWilayah('demand-satisfied', wilayah),
+      note: '2026',
     },
     {
+      slug: 'mcpr',
       label: 'mCPR',
       value: formatEstimasiPct(
         isKab ? kab?.nilai2026.mcpr : province.nilai2026.mcpr,
       ),
-      note: 'Estimasi 2026',
+      yoy: yoyChangeForWilayah('mcpr', wilayah),
+      note: '2026',
     },
     {
+      slug: 'unmet-need',
       label: 'Unmet Need',
       value: formatEstimasiPct(
         isKab ? kab?.nilai2026['unmet-need'] : province.nilai2026['unmet-need'],
       ),
-      note: 'Estimasi 2026',
+      yoy: yoyChangeForWilayah('unmet-need', wilayah),
+      note: '2026',
     },
     {
+      slug: 'wilayah',
       label: isKab ? 'Kode wilayah' : 'Kabupaten/kota',
       value: isKab ? (kab?.kode ?? '—') : String(kabList.length),
+      yoy: null,
       note: isKab ? 'Kode kabupaten/kota' : 'Wilayah administratif',
     },
   ]
@@ -196,7 +204,11 @@ export function ProfilWilayahPage() {
               <p className="mt-1 text-[22px] font-extrabold text-white tabular-nums">
                 {stat.value}
               </p>
-              <p className="mt-0.5 text-[10.5px] text-slate-400">{stat.note}</p>
+              {stat.yoy ? (
+                <YoyChange yoy={stat.yoy} onDark />
+              ) : (
+                <p className="mt-0.5 text-[10.5px] text-slate-400">{stat.note}</p>
+              )}
             </div>
           ))}
         </div>
@@ -220,8 +232,7 @@ export function ProfilWilayahPage() {
             const value = isKab
               ? (kab?.nilai2026[ind.slug] ?? null)
               : (province.nilai2026[ind.slug] ?? null)
-            const indicator = estimasiIndicators.find((i) => i.slug === ind.slug)!
-            const chip = statusChipFor(indicator, value)
+            const yoy = yoyChangeForWilayah(ind.slug, wilayah)
             return (
               <Card key={ind.id} className="flex flex-col justify-between p-4!">
                 <div>
@@ -245,9 +256,13 @@ export function ProfilWilayahPage() {
                     >
                       {formatEstimasiPct(value)}
                     </p>
-                    <p className="mt-1 text-[11px] font-medium text-slate-400">
-                      {value == null ? 'Data belum tersedia' : ind.caption}
-                    </p>
+                    {yoy ? (
+                      <YoyChange yoy={yoy} />
+                    ) : (
+                      <p className="mt-1 text-[11px] font-medium text-slate-400">
+                        {value == null ? 'Data belum tersedia' : ind.caption}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -256,9 +271,6 @@ export function ProfilWilayahPage() {
                   <span className="font-bold text-iq-navy tabular-nums">
                     {ind.pk25}
                   </span>
-                </div>
-                <div className="mt-2">
-                  <StatusChip status={chip.status} label={chip.label} />
                 </div>
               </Card>
             )

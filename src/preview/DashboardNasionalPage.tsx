@@ -5,17 +5,20 @@ import {
   kabupatenInProvince,
   mapValuesForIndicator,
   parseWilayahLabel,
+  pk2025ForWilayah,
   quadrantRegions,
   rankedRegions,
-  statusChipFor,
   trendForIndicator,
   valueForWilayah,
+  yoyChangeForWilayah,
   indicatorBySlug,
   estimasiProvinces,
 } from '../data/estimasi2026'
 import {
   nationalIndicators,
   readStoredWilayahLabel,
+  SUMBER_DATA_LABEL,
+  SUMBER_DATA_MODEL,
   wilayahIndicators,
   writeStoredWilayahLabel,
 } from './previewData'
@@ -33,6 +36,7 @@ import {
   FilterDropdown,
   SectionEyebrow,
   StatusChip,
+  YoyChange,
 } from './ui'
 
 const MAP_INDICATORS = wilayahIndicators.slice(0, 4)
@@ -40,7 +44,7 @@ const MAP_INDICATORS = wilayahIndicators.slice(0, 4)
 export function DashboardNasionalPage() {
   const navigate = useNavigate()
   const [modal, setModal] = useState<PreviewModalKind>(null)
-  const [periode, setPeriode] = useState('Estimasi 2026')
+  const [periode, setPeriode] = useState(SUMBER_DATA_MODEL)
   const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
   const [mapIndIdx, setMapIndIdx] = useState(0)
   const [hoveredBubble, setHoveredBubble] = useState<{
@@ -63,21 +67,14 @@ export function DashboardNasionalPage() {
   )
 
   const cards = nationalIndicators.map((item) => {
-    const indicator = indicatorBySlug(item.slug)
     const value =
       periode === 'PK 2025'
-        ? wilayah.level === 'nasional'
-          ? indicator.national.pk['2025']
-          : wilayah.level === 'provinsi'
-            ? wilayah.province.pk2025[item.slug]
-            : wilayah.kabupaten.pk2025[item.slug]
+        ? pk2025ForWilayah(item.slug, wilayah)
         : valueForWilayah(item.slug, wilayah)
-    const chip = statusChipFor(indicator, value ?? null)
     return {
       ...item,
       value: formatEstimasiPct(value ?? null),
-      status: chip.status,
-      statusLabel: chip.label,
+      yoy: yoyChangeForWilayah(item.slug, wilayah, periode),
     }
   })
 
@@ -138,7 +135,7 @@ export function DashboardNasionalPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-2.5">
             <FilterDropdown
-              label="Periode observasi"
+              label={SUMBER_DATA_LABEL}
               value={periode}
               onClick={() => setModal('periode')}
               compact
@@ -197,12 +194,13 @@ export function DashboardNasionalPage() {
                 >
                   {item.value}
                 </p>
-                <p className="mt-2 text-[10px] leading-snug text-slate-400">
-                  {item.caption}
-                </p>
-              </div>
-              <div className="mt-3 pt-1">
-                <StatusChip status={item.status} label={item.statusLabel} />
+                {item.yoy ? (
+                  <YoyChange yoy={item.yoy} />
+                ) : (
+                  <p className="mt-2 text-[10px] leading-snug text-slate-400">
+                    {item.caption}
+                  </p>
+                )}
               </div>
             </Link>
           ))}

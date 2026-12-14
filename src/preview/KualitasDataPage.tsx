@@ -11,6 +11,7 @@ import {
   matrixCols,
   readinessCards,
   readStoredWilayahLabel,
+  SUMBER_DATA_MODEL,
   writeStoredWilayahLabel,
 } from './previewData'
 import { PreviewModal, type PreviewModalKind } from './PreviewModals'
@@ -29,15 +30,15 @@ const REFERENCE_PROVINCES = [
 export function KualitasDataPage() {
   const [modal, setModal] = useState<PreviewModalKind>(null)
   const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
-  const [periode, setPeriode] = useState('Estimasi 2026')
-  const [sumber, setSumber] = useState('Estimasi 2026')
+  const [periode, setPeriode] = useState(SUMBER_DATA_MODEL)
+  const [sumber, setSumber] = useState(SUMBER_DATA_MODEL)
   const wilayah = parseWilayahLabel(wilayahLabel)
 
   const handleReset = () => {
     writeStoredWilayahLabel('Nasional')
     setWilayahLabel('Nasional')
-    setPeriode('Estimasi 2026')
-    setSumber('Estimasi 2026')
+    setPeriode(SUMBER_DATA_MODEL)
+    setSumber(SUMBER_DATA_MODEL)
   }
 
   const coverage = useMemo(() => {

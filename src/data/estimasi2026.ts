@@ -154,6 +154,80 @@ export function valueForWilayah(
   return wilayah.kabupaten.nilai2026[slug] ?? null
 }
 
+export function pk2025ForWilayah(
+  slug: string,
+  wilayah: WilayahSelection,
+): number | null {
+  if (wilayah.level === 'nasional') {
+    return indicatorBySlug(slug).national.pk['2025'] ?? null
+  }
+  if (wilayah.level === 'provinsi') {
+    return wilayah.province.pk2025[slug] ?? null
+  }
+  const history = wilayah.kabupaten.pkYears[slug]?.['2025']
+  if (history != null) return history
+  return wilayah.kabupaten.pk2025[slug] ?? null
+}
+
+export function pkYearForWilayah(
+  slug: string,
+  wilayah: WilayahSelection,
+  year: string,
+): number | null {
+  if (year === '2025') return pk2025ForWilayah(slug, wilayah)
+  if (wilayah.level === 'nasional') {
+    return indicatorBySlug(slug).national.pk[year] ?? null
+  }
+  if (wilayah.level === 'kabupaten') {
+    return wilayah.kabupaten.pkYears[slug]?.[year] ?? null
+  }
+  return null
+}
+
+export type IndicatorYoy = {
+  current: number
+  previous: number
+  previousYear: string
+  delta: number
+  direction: 'up' | 'down' | 'flat'
+}
+
+/**
+ * Year-on-year change using only workbook figures already stored in the app.
+ * 2026 cards compare against PK 2025 when that previous-year value exists.
+ * PK 2025 cards compare against PK 2024 when that year is in the file.
+ * Missing previous year or current value returns null — no invented change.
+ */
+export function yoyChangeForWilayah(
+  slug: string,
+  wilayah: WilayahSelection,
+  periode: string = 'Data Model',
+): IndicatorYoy | null {
+  const showingPk2025 = periode === 'PK 2025'
+  const current = showingPk2025
+    ? pk2025ForWilayah(slug, wilayah)
+    : valueForWilayah(slug, wilayah)
+  if (current == null || !Number.isFinite(current)) return null
+
+  const previousYear = showingPk2025 ? '2024' : '2025'
+  const previous = pkYearForWilayah(slug, wilayah, previousYear)
+  if (previous == null || !Number.isFinite(previous)) return null
+
+  const delta = current - previous
+  const direction =
+    Math.abs(delta) < 1e-9 ? 'flat' : delta > 0 ? 'up' : 'down'
+  return { current, previous, previousYear, delta, direction }
+}
+
+export function formatYoyDelta(delta: number): string {
+  const abs = Math.abs(delta)
+  const digits = abs < 10 ? 2 : 1
+  const rounded = Number(abs.toFixed(digits))
+  const body = rounded.toFixed(digits).replace('.', ',')
+  if (rounded === 0) return '0,00'
+  return `${delta > 0 ? '+' : '−'}${body}`
+}
+
 export function parseWilayahLabel(label: string): WilayahSelection {
   if (!label || label === 'Nasional' || label.startsWith('Nasional')) {
     return { level: 'nasional', label: 'Nasional' }

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import type { IndicatorYoy } from '../data/estimasi2026'
+import { formatYoyDelta } from '../data/estimasi2026'
 import type { IqStatus } from './previewData'
 
 export function StatusChip({
@@ -29,6 +31,43 @@ export function StatusChip({
     >
       {label}
     </span>
+  )
+}
+
+export function YoyChange({
+  yoy,
+  onDark = false,
+}: {
+  yoy: IndicatorYoy | null
+  onDark?: boolean
+}) {
+  if (!yoy) return null
+
+  const tone =
+    yoy.direction === 'up'
+      ? onDark
+        ? 'text-[#7ddea8]'
+        : 'text-[#1f7a55]'
+      : yoy.direction === 'down'
+        ? onDark
+          ? 'text-[#f0a0a0]'
+          : 'text-[#c24141]'
+        : onDark
+          ? 'text-slate-300'
+          : 'text-slate-500'
+
+  const arrow =
+    yoy.direction === 'up' ? '▲' : yoy.direction === 'down' ? '▼' : '–'
+
+  return (
+    <p
+      className={`mt-2 inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums ${tone}`}
+    >
+      <span aria-hidden>{arrow}</span>
+      <span>
+        {formatYoyDelta(yoy.delta)} poin vs {yoy.previousYear}
+      </span>
+    </p>
   )
 }
 
