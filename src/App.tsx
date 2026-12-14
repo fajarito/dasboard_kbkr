@@ -22,7 +22,25 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<OverviewPage />} />
+        <Route path="/" element={<DashboardNasionalPage />} />
+        <Route path="/eksplorasi" element={<EksplorasiGeografisPage />} />
+        <Route
+          path="/eksplorasi/:provinsiSlug"
+          element={<EksplorasiGeografisPage />}
+        />
+        <Route path="/analisis" element={<AnalisisIndikatorPage />} />
+        <Route
+          path="/profil"
+          element={<Navigate to="/profil/jawa-barat" replace />}
+        />
+        <Route path="/profil/:provinsiSlug" element={<ProfilWilayahPage />} />
+        <Route
+          path="/profil/:provinsiSlug/:kabupatenSlug"
+          element={<ProfilWilayahPage />}
+        />
+        <Route path="/kualitas" element={<KualitasDataPage />} />
+
+        <Route path="/klasik" element={<OverviewPage />} />
         <Route path="/peta" element={<PetaCapaianPage />} />
         <Route path="/indikator/mcpr" element={<McprDetailPage />} />
         <Route path="/indikator/unmet-need" element={<UnmetNeedDetailPage />} />
@@ -54,31 +72,42 @@ export default function App() {
           element={<Navigate to="/indikator/mcpr" replace />}
         />
 
-        {/* Local Figma preview — production IA / OpenShift unchanged */}
-        <Route path="/preview" element={<DashboardNasionalPage />} />
-        <Route path="/preview/eksplorasi" element={<EksplorasiGeografisPage />} />
+        <Route path="/preview" element={<Navigate to="/" replace />} />
+        <Route
+          path="/preview/eksplorasi"
+          element={<Navigate to="/eksplorasi" replace />}
+        />
         <Route
           path="/preview/eksplorasi/jawa-barat"
-          element={<EksplorasiGeografisPage initialScope="jawa-barat" />}
+          element={<Navigate to="/eksplorasi/jawa-barat" replace />}
         />
-        <Route path="/preview/analisis" element={<AnalisisIndikatorPage />} />
-        <Route path="/preview/profil" element={<ProfilWilayahPage />} />
+        <Route
+          path="/preview/analisis"
+          element={<Navigate to="/analisis" replace />}
+        />
+        <Route
+          path="/preview/profil"
+          element={<Navigate to="/profil/jawa-barat" replace />}
+        />
         <Route
           path="/preview/profil/bogor"
-          element={<ProfilWilayahPage region="bogor" />}
+          element={<Navigate to="/profil/jawa-barat/bogor" replace />}
         />
-        <Route path="/preview/kualitas" element={<KualitasDataPage />} />
+        <Route
+          path="/preview/kualitas"
+          element={<Navigate to="/kualitas" replace />}
+        />
         <Route
           path="/preview/indikator"
-          element={<Navigate to="/preview/analisis" replace />}
+          element={<Navigate to="/analisis" replace />}
         />
         <Route
           path="/preview/service"
-          element={<Navigate to="/preview/kualitas" replace />}
+          element={<Navigate to="/kualitas" replace />}
         />
         <Route
           path="/preview/peta"
-          element={<Navigate to="/preview/eksplorasi" replace />}
+          element={<Navigate to="/eksplorasi" replace />}
         />
 
         <Route path="*" element={<Navigate to="/" replace />} />

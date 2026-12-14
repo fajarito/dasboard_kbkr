@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { simulatedProvinces, wilayahIndicators } from './previewData'
+import {
+  displayKabName,
+  estimasiKabupaten,
+  estimasiProvinces,
+  formatEstimasiPct,
+  kabupatenInProvince,
+  parseWilayahLabel,
+} from '../data/estimasi2026'
+import { wilayahIndicators } from './previewData'
 
 export type PreviewModalKind =
   | null
@@ -19,13 +27,13 @@ type PreviewModalProps = {
   onSelectSumber?: (value: string) => void
   selectedWilayah?: string
   onSelectWilayah?: (value: string) => void
+  indicatorSlug?: string
 }
 
 const sumberOptions = [
-  { label: 'Semua sumber', disabled: false },
+  { label: 'Estimasi 2026', disabled: false },
   { label: 'Referensi resmi PK25', disabled: false },
-  { label: 'Referensi Portal PK25', disabled: false },
-  { label: 'SIGA rutin — belum tersedia', disabled: true },
+  { label: 'SIGA rutin', disabled: false },
 ]
 
 export function PreviewModal({
@@ -33,20 +41,36 @@ export function PreviewModal({
   onClose,
   selectedIndicator = 'Demand Satisfied',
   onSelectIndicator,
-  selectedPeriode = 'PK25',
+  selectedPeriode = 'Estimasi 2026',
   onSelectPeriode,
-  selectedSumber = 'Semua sumber',
+  selectedSumber = 'Estimasi 2026',
   onSelectSumber,
   selectedWilayah = 'Nasional',
   onSelectWilayah,
+  indicatorSlug = 'demand-satisfied',
 }: PreviewModalProps) {
   const [query, setQuery] = useState('')
+  const wilayah = parseWilayahLabel(selectedWilayah)
 
   const filteredProvinces = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return simulatedProvinces
-    return simulatedProvinces.filter((p) => p.name.toLowerCase().includes(q))
+    if (!q) return estimasiProvinces
+    return estimasiProvinces.filter((p) => p.name.toLowerCase().includes(q))
   }, [query])
+
+  const filteredKab = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const source =
+      wilayah.level === 'nasional'
+        ? estimasiKabupaten
+        : kabupatenInProvince(wilayah.province.slug)
+    if (!q) return source
+    return source.filter(
+      (kab) =>
+        displayKabName(kab).toLowerCase().includes(q) ||
+        kab.provinsi.toLowerCase().includes(q),
+    )
+  }, [query, wilayah])
 
   useEffect(() => {
     if (!open) return
@@ -67,7 +91,7 @@ export function PreviewModal({
       aria-modal="true"
     >
       <div
-        className="w-full max-w-[400px] overflow-hidden rounded-[12px] border border-iq-line bg-white shadow-xl"
+        className="w-full max-w-[420px] overflow-hidden rounded-[12px] border border-iq-line bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {open === 'indikator' ? (
@@ -78,7 +102,7 @@ export function PreviewModal({
                   Pilih indikator
                 </h3>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  12 indikator prioritas • nilai referensi nasional PK25
+                  12 indikator prioritas • estimasi 2026
                 </p>
               </div>
               <button
@@ -141,28 +165,28 @@ export function PreviewModal({
               </button>
             </div>
             <div className="space-y-1.5 p-3">
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectPeriode?.('PK25')
-                  onClose()
-                }}
-                className={`w-full rounded-[8px] px-3 py-2.5 text-left ${
-                  selectedPeriode === 'PK25'
-                    ? 'bg-iq-blue-soft text-iq-navy'
-                    : 'hover:bg-iq-bg'
-                }`}
-              >
-                <p className="text-[13px] font-bold">PK25</p>
-                <p className="text-[11px] text-slate-500">Referensi nasional</p>
-              </button>
-              <div className="cursor-not-allowed rounded-[8px] bg-slate-50 px-3 py-2.5 text-slate-400">
-                <p className="text-[13px] font-semibold">Periode rutin SIGA</p>
-                <p className="text-[11px]">— Belum tersedia</p>
-              </div>
-              <p className="pt-2 text-[11px] text-slate-400">
-                Tidak ada periode pelaporan yang diasumsikan.
-              </p>
+              {['Estimasi 2026', 'PK 2025'].map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    onSelectPeriode?.(label)
+                    onClose()
+                  }}
+                  className={`w-full rounded-[8px] px-3 py-2.5 text-left ${
+                    selectedPeriode === label
+                      ? 'bg-iq-blue-soft text-iq-navy'
+                      : 'hover:bg-iq-bg'
+                  }`}
+                >
+                  <p className="text-[13px] font-bold">{label}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {label === 'Estimasi 2026'
+                      ? 'Estimasi nasional, provinsi, dan kabupaten/kota'
+                      : 'Nilai resmi Pendataan Keluarga 2025'}
+                  </p>
+                </button>
+              ))}
             </div>
           </>
         ) : null}
@@ -218,7 +242,7 @@ export function PreviewModal({
                   Pilih wilayah
                 </h3>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  Nasional atau 38 provinsi
+                  Nasional, 38 provinsi, dan 514 kabupaten/kota
                 </p>
               </div>
               <button
@@ -235,10 +259,10 @@ export function PreviewModal({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari provinsi..."
+                placeholder="Cari provinsi atau kabupaten/kota..."
                 className="mb-2 w-full rounded-[8px] border border-iq-line bg-iq-bg px-3 py-2 text-[12px] text-iq-navy outline-none focus:border-iq-blue"
               />
-              <ul className="max-h-[300px] space-y-0.5 overflow-y-auto">
+              <ul className="max-h-[340px] space-y-0.5 overflow-y-auto">
                 <li>
                   <button
                     type="button"
@@ -274,11 +298,36 @@ export function PreviewModal({
                     >
                       <span>{prov.name}</span>
                       <span className="text-[11px] tabular-nums text-slate-400">
-                        {prov.demandSatisfied.toFixed(1).replace('.', ',')}%
+                        {formatEstimasiPct(prov.nilai2026[indicatorSlug])}
                       </span>
                     </button>
                   </li>
                 ))}
+                {filteredKab.slice(0, 80).map((kab) => {
+                  const label = `${displayKabName(kab)}, ${kab.provinsi}`
+                  return (
+                    <li key={kab.kode}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectWilayah?.(label)
+                          onClose()
+                        }}
+                        className={`flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[12.5px] ${
+                          selectedWilayah === label ||
+                          selectedWilayah === displayKabName(kab)
+                            ? 'bg-iq-blue-soft font-semibold text-iq-navy'
+                            : 'text-slate-700 hover:bg-iq-bg'
+                        }`}
+                      >
+                        <span className="truncate">{label}</span>
+                        <span className="ml-2 shrink-0 text-[11px] tabular-nums text-slate-400">
+                          {formatEstimasiPct(kab.nilai2026[indicatorSlug])}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           </>

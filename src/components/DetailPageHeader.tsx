@@ -20,7 +20,7 @@ export function DetailPageHeader({
         aria-label="Breadcrumb"
       >
         <Link
-          to="/"
+          to="/klasik"
           className="font-semibold text-brand-500 transition hover:text-brand-600"
         >
           Overview
@@ -46,7 +46,7 @@ export function DetailPageHeader({
           </p>
         </div>
         <Link
-          to="/"
+          to="/klasik"
           className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-semibold text-navy-900 shadow-sm transition hover:border-brand-500/40 hover:text-brand-500 sm:self-auto"
         >
           <BackIcon />

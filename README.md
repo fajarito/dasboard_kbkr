@@ -21,14 +21,15 @@ npm run build
 
 Local app: `http://127.0.0.1:5173/`
 
-### Design preview (local)
+### Homepage and classic dashboard
 
-Figma-informed **KBKR Intelligence** UI under `/preview` — production routes (`/`, `/indikator/*`, `/peta`) stay unchanged; OpenShift deploy is unaffected.
+The Figma-informed **KBKR Intelligence** UI is the homepage. Estimasi 2026 figures come from the uploaded kabupaten/kota workbook. The previous Overview stays at `/klasik`.
 
 ```bash
 npm run dev
-# http://127.0.0.1:5173/preview
-# /preview/eksplorasi · /preview/analisis · /preview/profil · /preview/kualitas
+# http://127.0.0.1:5173/
+# /eksplorasi · /analisis · /profil/jawa-barat · /kualitas
+# /klasik  (previous dashboard)
 ```
 
 Public Figma frames are viewable; Dev Mode inspect still needs login. Preview tokens/layout are matched from screenshots.
@@ -93,4 +94,4 @@ Health check path: `/health`. SPA routes fall back to `index.html` (React Router
 
 Figma-driven Overview, 12 indicator detail pages (SIGA notes/stubs), and MapLibre province outline map (`/peta`) without invented wilayah values.
 
-New design file (login required for agents): [Dashboard Indikator Prioritas Program KBKR](https://www.figma.com/design/qmVh3w6iWeXdcbAyZRIV9u/Dashboard-Indikator-Prioritas-Program-Keluarga-Berencana-dan-Kesehatan-Reproduksi?node-id=0-1). Local approximation: `/preview`.
+New design file (login required for agents): [Dashboard Indikator Prioritas Program KBKR](https://www.figma.com/design/qmVh3w6iWeXdcbAyZRIV9u/Dashboard-Indikator-Prioritas-Program-Keluarga-Berencana-dan-Kesehatan-Reproduksi?node-id=0-1). Homepage: `/`. Previous dashboard: `/klasik`.

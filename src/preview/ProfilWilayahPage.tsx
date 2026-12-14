@@ -1,144 +1,189 @@
-import { Link } from 'react-router-dom'
-import { kabListJabar, wilayahIndicators } from './previewData'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  displayKabName,
+  estimasiIndicators,
+  estimasiProvinces,
+  formatEstimasiPct,
+  kabupatenInProvince,
+  provinceByWilayahSlug,
+  statusChipFor,
+  trendForIndicator,
+  wilayahFromParams,
+} from '../data/estimasi2026'
+import { wilayahIndicators } from './previewData'
 import { PreviewShell } from './PreviewShell'
-import { Card, EmptyTrendPlot, StatusChip } from './ui'
+import {
+  eksplorasiProvinsiPath,
+  homePath,
+  profilKabupatenPath,
+  profilProvinsiPath,
+} from './paths'
+import { TrendPlot } from './TrendPlot'
+import { Card, StatusChip } from './ui'
 
-type ProfilProps = {
-  region?: 'jawa-barat' | 'bogor'
-}
+const DEFAULT_PROVINCE = 'jawa-barat'
 
-export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
-  const isBogor = region === 'bogor'
+export function ProfilWilayahPage() {
+  const { provinsiSlug, kabupatenSlug } = useParams()
+  const navigate = useNavigate()
+  const province =
+    provinceByWilayahSlug(provinsiSlug ?? DEFAULT_PROVINCE) ??
+    provinceByWilayahSlug(DEFAULT_PROVINCE)!
+  const wilayah = wilayahFromParams(province.slug, kabupatenSlug)
+  const isKab = wilayah.level === 'kabupaten'
+  const kabList = kabupatenInProvince(province.slug)
+  const kab = isKab ? wilayah.kabupaten : null
 
-  const heroStats = isBogor
-    ? [
-        { label: 'Penduduk', value: '—', note: 'Belum tersedia' },
-        { label: 'Pasangan usia subur', value: '—', note: 'Belum tersedia' },
-        { label: 'Peserta KB aktif', value: '—', note: 'Belum tersedia' },
-        { label: 'Kecamatan', value: '40', note: 'Wilayah administratif' },
-      ]
-    : [
-        { label: 'Penduduk', value: '—', note: 'Belum tersedia' },
-        { label: 'Pasangan usia subur', value: '—', note: 'Belum tersedia' },
-        { label: 'Peserta KB aktif', value: '—', note: 'Belum tersedia' },
-        { label: 'Kabupaten/kota', value: '27', note: '18 kab • 9 kota' },
-      ]
+  const heroStats = [
+    {
+      label: 'Demand Satisfied',
+      value: formatEstimasiPct(
+        isKab
+          ? kab?.nilai2026['demand-satisfied']
+          : province.nilai2026['demand-satisfied'],
+      ),
+      note: 'Estimasi 2026',
+    },
+    {
+      label: 'mCPR',
+      value: formatEstimasiPct(
+        isKab ? kab?.nilai2026.mcpr : province.nilai2026.mcpr,
+      ),
+      note: 'Estimasi 2026',
+    },
+    {
+      label: 'Unmet Need',
+      value: formatEstimasiPct(
+        isKab ? kab?.nilai2026['unmet-need'] : province.nilai2026['unmet-need'],
+      ),
+      note: 'Estimasi 2026',
+    },
+    {
+      label: isKab ? 'Kode wilayah' : 'Kabupaten/kota',
+      value: isKab ? (kab?.kode ?? '—') : String(kabList.length),
+      note: isKab ? 'Kode kabupaten/kota' : 'Wilayah administratif',
+    },
+  ]
 
-  const comparisonLevels = isBogor
-    ? [
-        {
-          tier: 'Kabupaten/kota ini',
-          name: 'Kabupaten Bogor',
-          mcpr: '—',
-          unmet: '—',
-          demand: '—',
-          highlight: false,
-        },
-        {
-          tier: 'Provinsi induk',
-          name: 'Jawa Barat',
-          mcpr: '—',
-          unmet: '—',
-          demand: '—',
-          highlight: false,
-        },
-        {
-          tier: 'Referensi nasional',
-          name: 'Nasional (PK25)',
-          mcpr: '60,08%',
-          unmet: '13,15%',
-          demand: '80,42%',
-          highlight: true,
-        },
-      ]
-    : [
-        {
-          tier: 'Provinsi ini',
-          name: 'Jawa Barat',
-          mcpr: '—',
-          unmet: '—',
-          demand: '—',
-          highlight: false,
-        },
-        {
-          tier: 'Referensi nasional',
-          name: 'Nasional (PK25)',
-          mcpr: '60,08%',
-          unmet: '13,15%',
-          demand: '80,42%',
-          highlight: true,
-        },
-      ]
+  const comparisonLevels = [
+    ...(isKab && kab
+      ? [
+          {
+            tier: 'Kabupaten/kota ini',
+            name: displayKabName(kab),
+            mcpr: formatEstimasiPct(kab.nilai2026.mcpr),
+            unmet: formatEstimasiPct(kab.nilai2026['unmet-need']),
+            demand: formatEstimasiPct(kab.nilai2026['demand-satisfied']),
+            available: kab.nilai2026.mcpr != null,
+            highlight: false,
+          },
+        ]
+      : []),
+    {
+      tier: isKab ? 'Provinsi induk' : 'Provinsi ini',
+      name: province.name,
+      mcpr: formatEstimasiPct(province.nilai2026.mcpr),
+      unmet: formatEstimasiPct(province.nilai2026['unmet-need']),
+      demand: formatEstimasiPct(province.nilai2026['demand-satisfied']),
+      available: province.nilai2026.mcpr != null,
+      highlight: false,
+    },
+    {
+      tier: 'Referensi nasional',
+      name: 'Nasional (estimasi 2026)',
+      mcpr: formatEstimasiPct(
+        estimasiIndicators.find((i) => i.slug === 'mcpr')?.national.nilai2026,
+      ),
+      unmet: formatEstimasiPct(
+        estimasiIndicators.find((i) => i.slug === 'unmet-need')?.national
+          .nilai2026,
+      ),
+      demand: formatEstimasiPct(
+        estimasiIndicators.find((i) => i.slug === 'demand-satisfied')?.national
+          .nilai2026,
+      ),
+      available: true,
+      highlight: true,
+    },
+  ]
+
+  const trendSeries = ['mcpr', 'unmet-need', 'demand-satisfied'].map((slug) => {
+    const trend = trendForIndicator(slug, wilayah)
+    return {
+      key: slug,
+      label: wilayahIndicators.find((item) => item.slug === slug)?.label ?? slug,
+      points: trend.points,
+      grain: trend.grain,
+      caption: trend.caption,
+    }
+  })
+  const trendGrain = trendSeries.some((s) => s.grain === 'window')
+    ? 'window'
+    : 'yearly'
 
   return (
     <PreviewShell>
-      {/* Breadcrumb + Quick Switcher between Jawa Barat and Kabupaten Bogor */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500">
-          <Link to="/preview" className="hover:text-iq-blue hover:underline">
+          <Link to={homePath} className="hover:text-iq-blue hover:underline">
             Indonesia
           </Link>
           <span className="text-slate-300">›</span>
-          {isBogor ? (
+          {isKab ? (
             <>
               <Link
-                to="/preview/profil"
+                to={profilProvinsiPath(province.slug)}
                 className="hover:text-iq-blue hover:underline"
               >
-                Jawa Barat
+                {province.name}
               </Link>
               <span className="text-slate-300">›</span>
               <span className="font-semibold text-iq-navy">
-                Kabupaten Bogor
+                {kab ? displayKabName(kab) : kabupatenSlug}
               </span>
             </>
           ) : (
-            <span className="font-semibold text-iq-navy">Jawa Barat</span>
+            <span className="font-semibold text-iq-navy">{province.name}</span>
           )}
         </div>
 
         <div className="inline-flex rounded-[9px] border border-iq-line bg-white p-1 text-[11.5px] font-semibold">
-          <Link
-            to="/preview/profil"
-            className={`rounded-[7px] px-3 py-1 transition ${
-              !isBogor
-                ? 'bg-iq-navy text-white'
-                : 'text-slate-600 hover:text-iq-navy'
-            }`}
+          <select
+            value={province.slug}
+            onChange={(e) => navigate(profilProvinsiPath(e.target.value))}
+            className="rounded-[7px] bg-transparent px-2 py-1 text-[11.5px] font-semibold text-iq-navy outline-none"
           >
-            Provinsi: Jawa Barat
-          </Link>
-          <Link
-            to="/preview/profil/bogor"
-            className={`rounded-[7px] px-3 py-1 transition ${
-              isBogor
-                ? 'bg-iq-navy text-white'
-                : 'text-slate-600 hover:text-iq-navy'
-            }`}
-          >
-            Kabupaten: Bogor
-          </Link>
+            {estimasiProvinces.map((opt) => (
+              <option key={opt.slug} value={opt.slug}>
+                Provinsi: {opt.name}
+              </option>
+            ))}
+          </select>
+          {isKab ? (
+            <span className="rounded-[7px] bg-iq-navy px-3 py-1 text-white">
+              {kab ? displayKabName(kab) : 'Kabupaten/kota'}
+            </span>
+          ) : null}
         </div>
       </div>
 
-      {/* Unified Navy Hero Banner matching figma-profil-wilayah-jawa-barat-1-top */}
       <section className="overflow-hidden rounded-[12px] bg-iq-navy text-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-5 pb-4">
           <div>
             <p className="text-[10px] font-bold tracking-[0.14em] text-[#7ab8ee] uppercase">
-              {isBogor ? 'Profil kabupaten/kota' : 'Profil provinsi'}
+              {isKab ? 'Profil kabupaten/kota' : 'Profil provinsi'}
             </p>
             <h1 className="mt-1 text-[26px] leading-tight font-extrabold tracking-tight text-white">
-              {isBogor ? 'Kabupaten Bogor' : 'Jawa Barat'}
+              {isKab && kab ? displayKabName(kab) : province.name}
             </h1>
             <p className="mt-1 text-[12px] text-slate-300/90">
-              {isBogor
-                ? 'Provinsi Jawa Barat • Kode wilayah 3201 • Referensi PK25'
-                : 'Pulau Jawa • Kode wilayah 32 • 27 kabupaten/kota • Referensi PK25'}
+              {isKab && kab
+                ? `${province.name} • Kode wilayah ${kab.kode} • Estimasi 2026`
+                : `Kode wilayah ${province.code} • ${kabList.length} kabupaten/kota • Estimasi 2026`}
             </p>
           </div>
           <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-slate-200">
-            Data wilayah belum tersedia
+            Estimasi 2026
           </span>
         </div>
 
@@ -157,7 +202,6 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
         </div>
       </section>
 
-      {/* 12 Indikator Wilayah — 4x3 grid matching Figma cards cleanly */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -165,59 +209,72 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
               12 indikator wilayah
             </h2>
             <p className="mt-0.5 text-[11.5px] text-slate-400">
-              Nilai wilayah dibandingkan terhadap tolok ukur Nasional PK25
+              Nilai estimasi 2026 dibandingkan terhadap tolok ukur Nasional PK25
             </p>
           </div>
-          <StatusChip status="belum" label="Menunggu data wilayah" />
+          <StatusChip status="model" label="Estimasi 2026" />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {wilayahIndicators.map((ind) => (
-            <Card key={ind.id} className="flex flex-col justify-between p-4!">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold tracking-[0.08em] text-slate-400">
-                    {ind.id}
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-400">
-                    {isBogor ? 'Kab. Bogor' : 'Jawa Barat'}
+          {wilayahIndicators.map((ind) => {
+            const value = isKab
+              ? (kab?.nilai2026[ind.slug] ?? null)
+              : (province.nilai2026[ind.slug] ?? null)
+            const indicator = estimasiIndicators.find((i) => i.slug === ind.slug)!
+            const chip = statusChipFor(indicator, value)
+            return (
+              <Card key={ind.id} className="flex flex-col justify-between p-4!">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold tracking-[0.08em] text-slate-400">
+                      {ind.id}
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-400">
+                      {isKab && kab ? displayKabName(kab) : province.name}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 min-h-[34px] text-[12.5px] leading-snug font-semibold text-iq-navy">
+                    {ind.label}
+                  </p>
+
+                  <div className="mt-3">
+                    <p
+                      className={`text-[24px] leading-none font-extrabold tabular-nums ${
+                        value == null ? 'text-slate-300' : 'text-iq-navy'
+                      }`}
+                    >
+                      {formatEstimasiPct(value)}
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-slate-400">
+                      {value == null ? 'Data belum tersedia' : ind.caption}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-between border-t border-iq-line/80 pt-2.5 text-[11px]">
+                  <span className="text-slate-400">Nasional PK25</span>
+                  <span className="font-bold text-iq-navy tabular-nums">
+                    {ind.pk25}
                   </span>
                 </div>
-                <p className="mt-1.5 min-h-[34px] text-[12.5px] leading-snug font-semibold text-iq-navy">
-                  {ind.label}
-                </p>
-
-                <div className="mt-3">
-                  <p className="text-[24px] leading-none font-extrabold text-slate-300">
-                    —
-                  </p>
-                  <p className="mt-1 text-[11px] font-medium text-slate-400">
-                    Belum tersedia
-                  </p>
+                <div className="mt-2">
+                  <StatusChip status={chip.status} label={chip.label} />
                 </div>
-              </div>
-
-              <div className="mt-3.5 flex items-center justify-between border-t border-iq-line/80 pt-2.5 text-[11px]">
-                <span className="text-slate-400">Nasional PK25</span>
-                <span className="font-bold text-iq-navy tabular-nums">
-                  {ind.pk25}
-                </span>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            )
+          })}
         </div>
       </section>
 
-      {/* Perbandingan Berjenjang + Tren Historis */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.05fr_1.2fr]">
         <Card>
           <h2 className="text-[14.5px] font-bold text-iq-navy">
             Perbandingan berjenjang
           </h2>
           <p className="mt-0.5 text-[11.5px] text-slate-400">
-            {isBogor
-              ? 'Kabupaten Bogor → Jawa Barat → Nasional'
-              : 'Jawa Barat → Nasional'}
+            {isKab && kab
+              ? `${displayKabName(kab)} → ${province.name} → Nasional`
+              : `${province.name} → Nasional`}
           </p>
 
           <div className="mt-4 space-y-2.5">
@@ -240,9 +297,12 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
                     </p>
                   </div>
                   {lvl.highlight ? (
-                    <StatusChip status="simulasi-blue" label="Referensi" />
+                    <StatusChip status="simulasi-blue" label="Nasional" />
                   ) : (
-                    <StatusChip status="belum" label="Belum tersedia" />
+                    <StatusChip
+                      status={lvl.available ? 'model' : 'belum'}
+                      label={lvl.available ? 'Estimasi 2026' : 'Data belum tersedia'}
+                    />
                   )}
                 </div>
 
@@ -278,60 +338,70 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
                 Tren indikator wilayah
               </h2>
               <p className="mt-0.5 text-[11.5px] text-slate-400">
-                {isBogor ? 'Kabupaten Bogor' : 'Jawa Barat'} • mCPR, Unmet Need,
-                Demand Satisfied
+                {isKab && kab ? displayKabName(kab) : province.name} • mCPR,
+                Unmet Need, Demand Satisfied
               </p>
             </div>
-            <StatusChip status="belum" label="Belum tersedia" />
+            <StatusChip
+              status={trendSeries.some((s) => s.points.length >= 2) ? 'model' : 'belum'}
+              label={trendGrain === 'window' ? 'Jendela observasi' : 'Seri tahunan'}
+            />
           </div>
           <div className="mt-4 flex-1">
-            <EmptyTrendPlot
-              message="Data historis wilayah belum tersedia"
-              xLabel="Periode observasi sebanding"
+            <TrendPlot
+              series={trendSeries}
+              emptyMessage="Data historis wilayah belum tersedia"
+              xLabel={trendGrain === 'window' ? 'Jendela observasi' : 'Tahun'}
               heightClassName="h-[230px]"
             />
           </div>
         </Card>
       </div>
 
-      {/* Bottom Row: Rincian Kabupaten/Kota (for Jabar) or Konteks Wilayah (for Bogor) + Sumber */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.45fr_1fr]">
-        {isBogor ? (
+        {isKab && kab ? (
           <Card>
             <h2 className="text-[14.5px] font-bold text-iq-navy">
               Konteks wilayah
             </h2>
             <p className="mt-0.5 text-[11.5px] text-slate-400">
-              Ringkasan administratif Kabupaten Bogor
+              Ringkasan administratif {displayKabName(kab)}
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-3 text-[12px] sm:grid-cols-2">
               <div className="rounded-[8px] border border-iq-line bg-iq-bg/60 p-3">
                 <dt className="text-slate-400">Provinsi induk</dt>
-                <dd className="mt-0.5 font-bold text-iq-navy">Jawa Barat</dd>
+                <dd className="mt-0.5 font-bold text-iq-navy">{province.name}</dd>
               </div>
               <div className="rounded-[8px] border border-iq-line bg-iq-bg/60 p-3">
-                <dt className="text-slate-400">Jumlah kecamatan</dt>
-                <dd className="mt-0.5 font-bold text-iq-navy">40 kecamatan</dd>
-              </div>
-              <div className="rounded-[8px] border border-iq-line bg-iq-bg/60 p-3">
-                <dt className="text-slate-400">Kode Kemendagri / BPS</dt>
+                <dt className="text-slate-400">Kode kabupaten/kota</dt>
                 <dd className="mt-0.5 font-bold text-iq-navy tabular-nums">
-                  32.01
+                  {kab.kode}
+                </dd>
+              </div>
+              <div className="rounded-[8px] border border-iq-line bg-iq-bg/60 p-3">
+                <dt className="text-slate-400">PK 2025 Demand Satisfied</dt>
+                <dd className="mt-0.5 font-bold text-iq-navy tabular-nums">
+                  {formatEstimasiPct(kab.pk2025['demand-satisfied'])}
                 </dd>
               </div>
               <div className="rounded-[8px] border border-iq-line bg-iq-bg/60 p-3">
                 <dt className="text-slate-400">Ketersediaan estimasi</dt>
-                <dd className="mt-0.5 font-bold text-slate-500">
-                  Menunggu model SAE kab/kota
+                <dd className="mt-0.5 font-bold text-iq-navy">
+                  {
+                    estimasiIndicators.filter(
+                      (ind) => kab.nilai2026[ind.slug] != null,
+                    ).length
+                  }{' '}
+                  dari 12 indikator
                 </dd>
               </div>
             </dl>
             <div className="mt-4">
               <Link
-                to="/preview/profil"
+                to={profilProvinsiPath(province.slug)}
                 className="text-[12px] font-semibold text-iq-blue hover:underline"
               >
-                ← Kembali ke profil Provinsi Jawa Barat
+                ← Kembali ke profil {province.name}
               </Link>
             </div>
           </Card>
@@ -343,38 +413,31 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
                   Rincian kabupaten/kota
                 </h2>
                 <p className="mt-0.5 text-[11.5px] text-slate-400">
-                  27 kabupaten/kota di Jawa Barat • klik Kabupaten Bogor untuk
+                  {kabList.length} kabupaten/kota di {province.name} • klik untuk
                   membuka profil kab/kota
                 </p>
               </div>
               <Link
-                to="/preview/eksplorasi/jawa-barat"
+                to={eksplorasiProvinsiPath(province.slug)}
                 className="text-[11.5px] font-semibold text-iq-blue hover:underline"
               >
-                Buka peta Jawa Barat →
+                Buka peta {province.name} →
               </Link>
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
-              {kabListJabar.map((kab) => {
-                const isBogorItem = kab === 'Kabupaten Bogor'
-                return (
-                  <Link
-                    key={kab}
-                    to="/preview/profil/bogor"
-                    className={`flex items-center justify-between rounded-[7px] border px-2.5 py-2 text-[11.5px] transition ${
-                      isBogorItem
-                        ? 'border-iq-blue/40 bg-iq-blue-soft font-bold text-iq-navy'
-                        : 'border-iq-line/80 bg-white text-slate-700 hover:border-iq-blue/40 hover:bg-iq-bg'
-                    }`}
-                  >
-                    <span className="truncate">{kab}</span>
-                    <span className="ml-2 shrink-0 text-[10.5px] text-slate-400">
-                      →
-                    </span>
-                  </Link>
-                )
-              })}
+              {kabList.map((item) => (
+                <Link
+                  key={item.kode}
+                  to={profilKabupatenPath(province.slug, item.slug)}
+                  className="flex items-center justify-between rounded-[7px] border border-iq-line/80 bg-white px-2.5 py-2 text-[11.5px] text-slate-700 transition hover:border-iq-blue/40 hover:bg-iq-bg"
+                >
+                  <span className="truncate">{displayKabName(item)}</span>
+                  <span className="ml-2 shrink-0 text-[10.5px] tabular-nums text-slate-500">
+                    {formatEstimasiPct(item.nilai2026['demand-satisfied'])}
+                  </span>
+                </Link>
+              ))}
             </div>
           </Card>
         )}
@@ -385,20 +448,29 @@ export function ProfilWilayahPage({ region = 'jawa-barat' }: ProfilProps) {
           </h2>
           <p className="mt-0.5 text-[11.5px] text-slate-400">
             Status ketersediaan data untuk{' '}
-            {isBogor ? 'Kabupaten Bogor' : 'Jawa Barat'}
+            {isKab && kab ? displayKabName(kab) : province.name}
           </p>
           <ul className="mt-3.5 space-y-2.5 text-[12px]">
             <li className="flex items-center justify-between border-b border-iq-line/70 pb-2">
-              <span className="text-slate-600">Pelaporan rutin SIGA</span>
-              <StatusChip status="belum" label="Belum tersedia" />
+              <span className="text-slate-600">Estimasi 2026</span>
+              <StatusChip
+                status="model"
+                label={`${
+                  estimasiIndicators.filter((ind) =>
+                    isKab
+                      ? kab?.nilai2026[ind.slug] != null
+                      : province.nilai2026[ind.slug] != null,
+                  ).length
+                } / 12 indikator`}
+              />
             </li>
             <li className="flex items-center justify-between border-b border-iq-line/70 pb-2">
-              <span className="text-slate-600">Estimasi model SAE</span>
-              <StatusChip status="belum" label="Belum tersedia" />
+              <span className="text-slate-600">Tolok ukur PK25</span>
+              <StatusChip status="referensi" label="Nasional tersedia" />
             </li>
             <li className="flex items-center justify-between">
-              <span className="text-slate-600">Tolok ukur Nasional PK25</span>
-              <StatusChip status="simulasi-blue" label="Tersedia (nasional)" />
+              <span className="text-slate-600">Nilai kosong</span>
+              <StatusChip status="belum" label="Data belum tersedia" />
             </li>
           </ul>
         </Card>

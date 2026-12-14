@@ -1,52 +1,110 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  estimasiIndicators,
+  estimasiKabupaten,
+  estimasiProvinces,
+  kabupatenInProvince,
+  parseWilayahLabel,
+} from '../data/estimasi2026'
+import {
   matrixCols,
-  matrixRows,
   readinessCards,
+  readStoredWilayahLabel,
+  writeStoredWilayahLabel,
 } from './previewData'
 import { PreviewModal, type PreviewModalKind } from './PreviewModals'
 import { PreviewShell } from './PreviewShell'
-import {
-  Card,
-  FilterDropdown,
-  SectionEyebrow,
-  StatusChip,
-} from './ui'
+import { analisisPath } from './paths'
+import { Card, FilterDropdown, SectionEyebrow, StatusChip } from './ui'
+
+const REFERENCE_PROVINCES = [
+  'aceh',
+  'dki-jakarta',
+  'jawa-barat',
+  'nusa-tenggara-timur',
+  'papua',
+]
 
 export function KualitasDataPage() {
   const [modal, setModal] = useState<PreviewModalKind>(null)
-  const [wilayah, setWilayah] = useState('Nasional')
-  const [periode, setPeriode] = useState('PK25')
-  const [sumber, setSumber] = useState('Semua sumber')
+  const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
+  const [periode, setPeriode] = useState('Estimasi 2026')
+  const [sumber, setSumber] = useState('Estimasi 2026')
+  const wilayah = parseWilayahLabel(wilayahLabel)
 
   const handleReset = () => {
-    setWilayah('Nasional')
-    setPeriode('PK25')
-    setSumber('Semua sumber')
+    writeStoredWilayahLabel('Nasional')
+    setWilayahLabel('Nasional')
+    setPeriode('Estimasi 2026')
+    setSumber('Estimasi 2026')
   }
+
+  const coverage = useMemo(() => {
+    const rows =
+      wilayah.level === 'nasional'
+        ? estimasiKabupaten
+        : kabupatenInProvince(wilayah.province.slug)
+    return estimasiIndicators.map((indicator) => ({
+      slug: indicator.slug,
+      covered: rows.filter((kab) => kab.nilai2026[indicator.slug] != null)
+        .length,
+      total: rows.length,
+    }))
+  }, [wilayah])
+
+  const matrixRows = useMemo(() => {
+    if (wilayah.level === 'nasional') {
+      return REFERENCE_PROVINCES.map((slug) => {
+        const province = estimasiProvinces.find((p) => p.slug === slug)
+        return {
+          wilayah: province?.name ?? slug,
+          cells: estimasiIndicators.map((indicator) => {
+            const value =
+              periode === 'PK 2025'
+                ? province?.pk2025[indicator.slug]
+                : province?.nilai2026[indicator.slug]
+            return value == null ? '—' : 'L'
+          }),
+        }
+      })
+    }
+    const kabs = kabupatenInProvince(wilayah.province.slug).slice(0, 12)
+    return kabs.map((kab) => ({
+      wilayah: kab.nama,
+      cells: estimasiIndicators.map((indicator) => {
+        const value =
+          periode === 'PK 2025'
+            ? kab.pk2025[indicator.slug]
+            : kab.nilai2026[indicator.slug]
+        return value == null ? '—' : 'L'
+      }),
+    }))
+  }, [wilayah, periode])
+
+  const completeIndicators = coverage.filter(
+    (item) => item.covered === item.total,
+  ).length
 
   return (
     <PreviewShell>
-      {/* Header matching figma-kualitas-data-1-top */}
       <div>
         <SectionEyebrow>Tata kelola &amp; keandalan</SectionEyebrow>
         <h1 className="mt-1 text-[25px] leading-tight font-extrabold tracking-tight text-iq-navy">
           Kualitas Data &amp; Kesiapan Model
         </h1>
         <p className="mt-1 text-[12.5px] text-slate-500">
-          Evaluasi kesiapan publikasi 12 indikator, kelengkapan pelaporan SIGA,
-          dan kalibrasi estimasi model di seluruh wilayah.
+          Kesiapan publikasi 12 indikator dan kelengkapan estimasi 2026 di{' '}
+          {wilayah.label}.
         </p>
       </div>
 
-      {/* Filter bar + Atur ulang */}
       <Card className="p-4!">
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
             <FilterDropdown
               label="Wilayah"
-              value={wilayah}
+              value={wilayah.label}
               onClick={() => setModal('wilayah')}
             />
             <FilterDropdown
@@ -70,15 +128,13 @@ export function KualitasDataPage() {
         </div>
       </Card>
 
-      {/* Kesiapan Publikasi Indikator — 4 cards with Figma counts & subtitles */}
       <section className="space-y-3">
         <div>
           <h2 className="text-[15.5px] font-bold text-iq-navy">
             Kesiapan publikasi indikator
           </h2>
           <p className="mt-0.5 text-[11.5px] text-slate-400">
-            Status 12 indikator prioritas berdasarkan validasi sumber dan
-            pemodelan
+            Status 12 indikator prioritas berdasarkan slide model SIGA
           </p>
         </div>
 
@@ -113,38 +169,55 @@ export function KualitasDataPage() {
         </div>
       </section>
 
-      {/* 3 Status Assessment Cards */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {[
-          {
-            title: 'Kelengkapan pelaporan SIGA',
-            desc: 'Proporsi fasilitas dan kabupaten/kota yang melapor tepat waktu pada periode terpilih.',
-          },
-          {
-            title: 'Akurasi kalibrasi model',
-            desc: 'Deviasi antara hasil estimasi model terhadap tolok ukur Pendataan Keluarga (PK25).',
-          },
-          {
-            title: 'Rentang ketidakpastian (CI)',
-            desc: 'Lebar interval kepercayaan 95% pada level kabupaten/kota untuk menentukan kelayakan rilis.',
-          },
-        ].map((item) => (
-          <Card key={item.title} className="p-4!">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[12.5px] font-bold text-iq-navy">
-                {item.title}
-              </p>
-              <StatusChip status="belum" label="Belum dinilai" />
-            </div>
-            <p className="mt-2 text-[22px] font-extrabold text-slate-300">—</p>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
-              {item.desc}
+        <Card className="p-4!">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[12.5px] font-bold text-iq-navy">
+              Kelengkapan estimasi kabupaten/kota
             </p>
-          </Card>
-        ))}
+            <StatusChip status="model" label="Estimasi 2026" />
+          </div>
+          <p className="mt-2 text-[22px] font-extrabold text-iq-navy tabular-nums">
+            {coverage.reduce((sum, item) => sum + item.covered, 0)} /{' '}
+            {coverage.reduce((sum, item) => sum + item.total, 0)}
+          </p>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+            Sel kosong pada workbook tetap ditandai data belum tersedia.
+          </p>
+        </Card>
+        <Card className="p-4!">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[12.5px] font-bold text-iq-navy">
+              Indikator dengan cakupan penuh
+            </p>
+            <StatusChip
+              status={completeIndicators ? 'model' : 'belum'}
+              label={completeIndicators ? 'Lengkap' : 'Parsial'}
+            />
+          </div>
+          <p className="mt-2 text-[22px] font-extrabold text-iq-navy tabular-nums">
+            {completeIndicators} / 12
+          </p>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+            Indikator yang punya estimasi 2026 pada seluruh kabupaten/kota di
+            lingkup terpilih.
+          </p>
+        </Card>
+        <Card className="p-4!">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[12.5px] font-bold text-iq-navy">
+              Rentang ketidakpastian (CI)
+            </p>
+            <StatusChip status="belum" label="Tidak ditampilkan" />
+          </div>
+          <p className="mt-2 text-[22px] font-extrabold text-slate-300">—</p>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+            Interval 90% tersedia pada beberapa sheet, tetapi halaman ini hanya
+            menampilkan nilai titik estimasi 2026.
+          </p>
+        </Card>
       </div>
 
-      {/* Matriks Kinerja Regional (5 regions x 12 indicators) matching figma-kualitas-data-2-bottom */}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -152,11 +225,13 @@ export function KualitasDataPage() {
               Matriks kinerja regional
             </h2>
             <p className="mt-0.5 text-[11.5px] text-slate-400">
-              Status kesiapan data per provinsi rujukan × 12 indikator prioritas
+              {wilayah.level === 'nasional'
+                ? 'Ketersediaan nilai pada lima provinsi rujukan × 12 indikator'
+                : `Sampel kabupaten/kota ${wilayah.province.name} × 12 indikator`}
             </p>
           </div>
           <Link
-            to="/preview/analisis"
+            to={analisisPath}
             className="text-[12px] font-semibold text-iq-blue hover:underline"
           >
             Lihat definisi indikator ›
@@ -185,9 +260,7 @@ export function KualitasDataPage() {
                     const cls =
                       cell === 'L'
                         ? 'bg-iq-ref-bg text-iq-ref'
-                        : cell === '!'
-                          ? 'bg-iq-sim-bg text-iq-sim'
-                          : 'bg-iq-muted-bg text-slate-400'
+                        : 'bg-iq-muted-bg text-slate-400'
                     return (
                       <td
                         key={`${row.wilayah}-${matrixCols[idx]}`}
@@ -212,24 +285,17 @@ export function KualitasDataPage() {
             <span className="inline-flex h-4 w-5 items-center justify-center rounded bg-iq-ref-bg text-[10px] font-bold text-iq-ref">
               L
             </span>
-            Lengkap
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-5 items-center justify-center rounded bg-iq-sim-bg text-[10px] font-bold text-iq-sim">
-              !
-            </span>
-            Perlu verifikasi
+            Nilai tersedia
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-flex h-4 w-5 items-center justify-center rounded bg-iq-muted-bg text-[10px] font-bold text-slate-400">
               —
             </span>
-            Belum tersedia
+            Data belum tersedia
           </span>
         </div>
       </Card>
 
-      {/* Bottom 2-column Narrative: Dua lensa, dua makna + Tindak lanjut prioritas */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
           <h2 className="text-[15px] font-bold text-iq-navy">
@@ -249,22 +315,21 @@ export function KualitasDataPage() {
                 Kinerja layanan fasilitas
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">
-                Mencerminkan pencatatan layanan bulanan faskes. Sangat cepat
-                untuk pemantauan operasional, namun sensitif terhadap
-                keterlambatan dan cakupan pelaporan.
+                Mencerminkan pencatatan layanan faskes pada jendela observasi
+                SIGA. Cepat untuk pemantauan operasional, namun bergantung pada
+                kelengkapan pelaporan.
               </p>
             </div>
             <div className="rounded-[9px] border border-iq-line bg-iq-bg/70 p-3.5">
               <p className="text-[10.5px] font-bold tracking-[0.08em] text-iq-teal uppercase">
-                Lensa 02 • Model &amp; PK25
+                Lensa 02 • Estimasi 2026
               </p>
               <p className="mt-1.5 text-[12.5px] font-bold text-iq-navy">
                 Estimasi kondisi populasi
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">
-                Menggabungkan survei/pendataan dan kovariat wilayah untuk
-                memperkirakan capaian populasi sebenarnya termasuk akseptor di
-                luar pencatatan rutin.
+                Nilai estimasi 2026 pada nasional, provinsi, dan kabupaten/kota
+                sesuai sel yang terisi di workbook estimasi.
               </p>
             </div>
           </div>
@@ -275,7 +340,7 @@ export function KualitasDataPage() {
             Tindak lanjut prioritas
           </h2>
           <p className="mt-0.5 text-[11.5px] text-slate-400">
-            Langkah teknis menuju rilis penuh estimasi 38 provinsi &amp; 514
+            Kelengkapan yang masih terbuka pada estimasi 38 provinsi dan 514
             kabupaten/kota
           </p>
 
@@ -283,21 +348,21 @@ export function KualitasDataPage() {
             {[
               {
                 n: '01',
-                title: 'Finalisasi integrasi data rutin SIGA',
+                title: 'Melengkapi sel estimasi yang kosong',
                 detail:
-                  'Menyambungkan agregasi bulanan faskes untuk indikator 01–09 agar pelaporan rutin tampil otomatis.',
+                  'Kabupaten/kota tanpa nilai PK 2025 yang memadai tidak memiliki estimasi 2026 pada beberapa indikator.',
               },
               {
                 n: '02',
-                title: 'Validasi model SAE tingkat kabupaten/kota',
+                title: 'Menampilkan geometri kabupaten/kota',
                 detail:
-                  'Menghitung estimasi titik dan interval kepercayaan 95% terhadap tolok ukur PK25.',
+                  'Choropleth saat ini memakai batas 34 provinsi; daftar kabupaten/kota sudah memakai estimasi 2026.',
               },
               {
                 n: '03',
-                title: 'Melengkapi geometri batas 514 kabupaten/kota',
+                title: 'Menjaga sumber Dallap / SIGA',
                 detail:
-                  'Mengaktifkan peta choropleth drill-down kabupaten/kota pada halaman Eksplorasi Geografis.',
+                  'Setiap indikator tetap menampilkan keterangan sumber bergaya Dallap Tabel N - SIGA sesuai slide.',
               },
             ].map((step) => (
               <li
@@ -322,8 +387,16 @@ export function KualitasDataPage() {
       <PreviewModal
         open={modal}
         onClose={() => setModal(null)}
-        selectedWilayah={wilayah}
-        onSelectWilayah={setWilayah}
+        selectedWilayah={wilayah.label}
+        onSelectWilayah={(value) => {
+          const next = parseWilayahLabel(value)
+          const label =
+            next.level === 'kabupaten'
+              ? `${next.label}, ${next.province.name}`
+              : next.label
+          writeStoredWilayahLabel(label)
+          setWilayahLabel(label)
+        }}
         selectedPeriode={periode}
         onSelectPeriode={setPeriode}
         selectedSumber={sumber}

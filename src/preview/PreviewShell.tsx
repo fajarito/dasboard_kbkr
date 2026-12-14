@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { previewNav } from './previewData'
+import { parseWilayahLabel } from '../data/estimasi2026'
+import {
+  eksplorasiPath,
+  eksplorasiProvinsiPath,
+  homePath,
+  klasikPath,
+  profilKabupatenPath,
+  profilProvinsiPath,
+} from './paths'
+import { previewNav, readStoredWilayahLabel } from './previewData'
 
 type PreviewShellProps = {
   children: ReactNode
@@ -15,11 +24,39 @@ export function PreviewShell({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
+  const storedWilayah = parseWilayahLabel(readStoredWilayahLabel())
+  const navItems = previewNav.map((item) => {
+    if (item.id === '02') {
+      return {
+        ...item,
+        to:
+          storedWilayah.level === 'nasional'
+            ? eksplorasiPath
+            : eksplorasiProvinsiPath(storedWilayah.province.slug),
+      }
+    }
+    if (item.id === '04') {
+      if (storedWilayah.level === 'kabupaten') {
+        return {
+          ...item,
+          to: profilKabupatenPath(
+            storedWilayah.province.slug,
+            storedWilayah.kabupaten.slug,
+          ),
+        }
+      }
+      if (storedWilayah.level === 'provinsi') {
+        return { ...item, to: profilProvinsiPath(storedWilayah.province.slug) }
+      }
+      return { ...item, to: profilProvinsiPath('jawa-barat') }
+    }
+    return item
+  })
 
   const isActive = (to: string) =>
-    to === '/preview'
-      ? location.pathname === '/preview'
-      : location.pathname.startsWith(to)
+    to === homePath
+      ? location.pathname === homePath
+      : location.pathname.startsWith(to.split('/')[1] ? `/${to.split('/')[1]}` : to)
 
   if (variant === 'topnav') {
     return (
@@ -39,7 +76,7 @@ export function PreviewShell({
               className="flex flex-wrap items-center gap-1"
               aria-label="Navigasi utama"
             >
-              {previewNav.map((item) => {
+              {navItems.map((item) => {
                 const active = isActive(item.to)
                 return (
                   <Link
@@ -62,14 +99,14 @@ export function PreviewShell({
                 <p className="font-semibold text-slate-600">
                   38 prov, 514 kabupaten/kota
                 </p>
-                <p className="mt-0.5 text-slate-400">Modelling • Prototipe</p>
+                <p className="mt-0.5 text-slate-400">Estimasi 2026</p>
               </div>
               <Link
-                to="/"
-                title="Kembali ke dashboard produksi"
+                to={klasikPath}
+                title="Buka dashboard klasik"
                 className="rounded-full border border-iq-line bg-iq-bg px-2.5 py-1 text-[10.5px] font-semibold text-slate-600 transition hover:border-iq-blue/40 hover:text-iq-navy"
               >
-                ← App
+                Klasik
               </Link>
             </div>
           </div>
@@ -120,7 +157,7 @@ export function PreviewShell({
         ) : null}
 
         <nav className="flex-1 space-y-1 px-2.5">
-          {previewNav.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(item.to)
             return (
               <Link
@@ -172,13 +209,13 @@ export function PreviewShell({
                 </p>
               </div>
               <div className="flex items-center justify-between px-1 pt-0.5 text-[10px] text-slate-400">
-                <span>Referensi PK25 • Prototipe</span>
+                <span>Estimasi 2026</span>
                 <Link
-                  to="/"
+                  to={klasikPath}
                   className="font-semibold text-slate-300 hover:text-white"
-                  title="Kembali ke dashboard produksi"
+                  title="Buka dashboard klasik"
                 >
-                  ← App
+                  Klasik
                 </Link>
               </div>
             </>
@@ -214,7 +251,7 @@ export function PreviewShell({
               <p className="mt-0.5 font-medium text-iq-blue">Akses eksekutif</p>
             </div>
             <Link
-              to="/preview"
+              to={homePath}
               className="rounded-[8px] border border-iq-line bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-iq-navy transition hover:bg-iq-bg"
             >
               ≡ Menu
