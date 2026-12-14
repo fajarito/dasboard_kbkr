@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   formatEstimasiPct,
-  kabupatenInProvince,
   mapValuesForIndicator,
   parseWilayahLabel,
   pk2025ForWilayah,
@@ -41,12 +40,26 @@ import {
 
 const MAP_INDICATORS = wilayahIndicators.slice(0, 4)
 
+const COMPARISON_INDICATORS = [
+  { slug: 'unmet-need', label: 'Unmet Need', barClass: 'bg-iq-unmet' },
+  { slug: 'mcpr', label: 'mCPR', barClass: 'bg-iq-mcpr' },
+  {
+    slug: 'demand-satisfied',
+    label: 'Demand Satisfied',
+    barClass: 'bg-iq-demand',
+  },
+] as const
+
+type ComparisonSlug = (typeof COMPARISON_INDICATORS)[number]['slug']
+
 export function DashboardNasionalPage() {
   const navigate = useNavigate()
   const [modal, setModal] = useState<PreviewModalKind>(null)
   const [periode, setPeriode] = useState(SUMBER_DATA_MODEL)
   const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
   const [mapIndIdx, setMapIndIdx] = useState(0)
+  const [comparisonSlug, setComparisonSlug] =
+    useState<ComparisonSlug>('unmet-need')
   const [hoveredBubble, setHoveredBubble] = useState<{
     name: string
     mcpr: number
@@ -58,12 +71,15 @@ export function DashboardNasionalPage() {
   const activeMapInd = MAP_INDICATORS[mapIndIdx]
   const mapData = mapValuesForIndicator(activeMapInd.slug, wilayah)
   const bubbles = useMemo(() => quadrantRegions(wilayah), [wilayah])
+  const comparisonIndicator =
+    COMPARISON_INDICATORS.find((item) => item.slug === comparisonSlug) ??
+    COMPARISON_INDICATORS[0]
   const comparison = useMemo(
     () =>
-      rankedRegions('demand-satisfied', wilayah)
+      rankedRegions(comparisonSlug, wilayah)
         .filter((row) => row.value != null)
         .slice(0, 5),
-    [wilayah],
+    [comparisonSlug, wilayah],
   )
 
   const cards = nationalIndicators.map((item) => {
@@ -414,64 +430,67 @@ export function DashboardNasionalPage() {
                 Perbandingan Antarwilayah
               </h3>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                Unmet Need • mCPR • Demand Satisfied
+                Pilih satu indikator untuk membandingkan lima wilayah tertinggi
               </p>
 
+              <div
+                className="mt-3 flex flex-wrap gap-1.5"
+                role="tablist"
+                aria-label="Indikator perbandingan antarwilayah"
+              >
+                {COMPARISON_INDICATORS.map((item) => {
+                  const active = item.slug === comparisonSlug
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setComparisonSlug(item.slug)}
+                      className={`rounded-[8px] border px-2.5 py-1 text-[11.5px] font-semibold transition ${
+                        active
+                          ? 'border-iq-blue bg-iq-blue-soft text-iq-navy'
+                          : 'border-iq-line bg-white text-slate-500 hover:border-iq-blue/50 hover:text-iq-navy'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
+
               <div className="relative mt-5">
-                <div className="pointer-events-none absolute inset-y-0 right-0 left-[74px]">
+                <div className="pointer-events-none absolute inset-x-0 inset-y-0 pr-[48px]">
                   <div className="absolute inset-y-0 left-0 border-l border-dashed border-slate-200" />
                   <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-slate-200" />
                   <div className="absolute inset-y-0 right-0 border-l border-dashed border-slate-200" />
                 </div>
 
-                <div className="relative space-y-5 py-1">
+                <div className="relative space-y-3.5 py-1">
                   {comparison.map((row) => {
-                    const province =
-                      wilayah.level === 'nasional'
-                        ? estimasiProvinces.find((p) => p.slug === row.key)
-                        : null
-                    const kab =
-                      wilayah.level !== 'nasional'
-                        ? kabupatenInProvince(wilayah.province.slug).find(
-                            (item) => item.kode === row.key,
-                          )
-                        : null
-                    const unmet =
-                      province?.nilai2026['unmet-need'] ??
-                      kab?.nilai2026['unmet-need'] ??
-                      null
-                    const mcpr =
-                      province?.nilai2026.mcpr ?? kab?.nilai2026.mcpr ?? null
-                    const demand = row.value
+                    const width = Math.min(Math.max(row.value ?? 0, 0), 100)
                     return (
-                      <div key={row.key} className="grid grid-cols-[66px_1fr] items-center gap-2">
-                        <span className="truncate text-[12px] font-semibold text-iq-navy" title={row.name}>
-                          {row.name}
-                        </span>
-                        <div className="relative h-5">
-                          <div className="absolute top-1/2 right-0 left-0 h-[1.5px] -translate-y-1/2 bg-slate-200" />
-                          {unmet != null && demand != null ? (
-                            <div
-                              className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-slate-300/80"
-                              style={{ left: `${unmet}%`, width: `${Math.max(demand - unmet, 0)}%` }}
-                            />
-                          ) : null}
-                          {unmet != null ? (
-                            <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-iq-unmet shadow-xs" style={{ left: `${unmet}%` }} />
-                          ) : null}
-                          {mcpr != null ? (
-                            <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-iq-mcpr shadow-xs" style={{ left: `${mcpr}%` }} />
-                          ) : null}
-                          {demand != null ? (
-                            <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-iq-demand shadow-xs" style={{ left: `${demand}%` }} />
-                          ) : null}
+                      <div key={row.key} className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[12px] leading-snug font-semibold text-iq-navy">
+                            {row.name}
+                          </span>
+                          <span className="shrink-0 text-[11.5px] font-bold tabular-nums text-iq-navy">
+                            {formatEstimasiPct(row.value)}
+                          </span>
+                        </div>
+                        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className={`h-full rounded-full ${comparisonIndicator.barClass}`}
+                            style={{ width: `${width}%` }}
+                          />
                         </div>
                       </div>
                     )
                   })}
                 </div>
 
-                <div className="mt-2 flex justify-between pl-[74px] text-[10px] font-medium tabular-nums text-slate-400">
+                <div className="mt-2 flex justify-between pr-[48px] text-[10px] font-medium tabular-nums text-slate-400">
                   <span>0%</span>
                   <span>50%</span>
                   <span>100%</span>
@@ -480,22 +499,9 @@ export function DashboardNasionalPage() {
             </div>
 
             <div className="mt-5 border-t border-iq-line/70 pt-3">
-              <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full bg-iq-mcpr" />
-                  mCPR
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full bg-iq-unmet" />
-                  Unmet Need
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2.5 w-2.5 rounded-full bg-iq-demand" />
-                  Demand Satisfied
-                </span>
-              </div>
-              <p className="mt-2 text-[10.5px] text-slate-400">
-                Lima wilayah Demand Satisfied tertinggi pada lingkup terpilih.
+              <p className="text-[10.5px] text-slate-400">
+                Lima wilayah {comparisonIndicator.label} tertinggi pada lingkup
+                terpilih · estimasi 2026.
               </p>
             </div>
           </Card>
