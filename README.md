@@ -23,13 +23,16 @@ Local app: `http://127.0.0.1:5173/`
 
 ### Homepage and classic dashboard
 
-The Figma-informed **KBKR Intelligence** UI is the homepage. Estimasi 2026 figures come from the uploaded kabupaten/kota workbook. The previous Overview stays at `/klasik`.
+The new **KBKR ANALYTICS** dashboard is the homepage. Estimasi 2026 figures come from the uploaded kabupaten/kota workbook. The previous Overview stays at `/klasik`.
 
 ```bash
 npm run dev
-# http://127.0.0.1:5173/
-# /eksplorasi · /analisis · /profil/jawa-barat · /kualitas
-# /klasik  (previous dashboard)
+# http://127.0.0.1:5173/            Ringkasan Nasional
+# /eksplorasi                      Peta Indikator
+# /analisis                        Analisis Indikator
+# /profil/jawa-barat               Profil Wilayah
+# /kualitas                        Metadata Indikator
+# /klasik                          previous dashboard
 ```
 
 Public Figma frames are viewable; Dev Mode inspect still needs login. Preview tokens/layout are matched from screenshots.

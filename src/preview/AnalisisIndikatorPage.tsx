@@ -236,7 +236,7 @@ export function AnalisisIndikatorPage() {
               }
               className="text-[11.5px] font-semibold text-iq-blue hover:underline"
             >
-              Eksplorasi penuh →
+              Peta Indikator →
             </Link>
           </div>
         </Card>
