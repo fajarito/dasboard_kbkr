@@ -329,7 +329,7 @@ export function KualitasDataPage() {
                 Estimasi kondisi populasi
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">
-                Nilai estimasi 2026 pada nasional, provinsi, dan kabupaten/kota
+                Nilai Hasil Pemodelan 2026 pada nasional, provinsi, dan kabupaten/kota
                 sesuai sel yang terisi di workbook estimasi.
               </p>
             </div>
