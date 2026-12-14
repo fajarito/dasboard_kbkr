@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   formatEstimasiPct,
@@ -52,6 +52,29 @@ const COMPARISON_INDICATORS = [
 
 type ComparisonSlug = (typeof COMPARISON_INDICATORS)[number]['slug']
 
+const COMPARISON_SORTS = [
+  { id: 'value-desc', label: 'Nilai tertinggi' },
+  { id: 'value-asc', label: 'Nilai terendah' },
+  { id: 'name-asc', label: 'Nama A–Z' },
+  { id: 'name-desc', label: 'Nama Z–A' },
+] as const
+
+type ComparisonSort = (typeof COMPARISON_SORTS)[number]['id']
+
+function sortComparisonRows(
+  rows: Array<{ key: string; name: string; value: number | null }>,
+  sort: ComparisonSort,
+) {
+  return [...rows].sort((a, b) => {
+    if (sort === 'name-asc') return a.name.localeCompare(b.name, 'id')
+    if (sort === 'name-desc') return b.name.localeCompare(a.name, 'id')
+    if (a.value == null && b.value == null) return a.name.localeCompare(b.name, 'id')
+    if (a.value == null) return 1
+    if (b.value == null) return -1
+    return sort === 'value-asc' ? a.value - b.value : b.value - a.value
+  })
+}
+
 export function DashboardNasionalPage() {
   const navigate = useNavigate()
   const [modal, setModal] = useState<PreviewModalKind>(null)
@@ -60,6 +83,9 @@ export function DashboardNasionalPage() {
   const [mapIndIdx, setMapIndIdx] = useState(0)
   const [comparisonSlug, setComparisonSlug] =
     useState<ComparisonSlug>('unmet-need')
+  const [comparisonSort, setComparisonSort] =
+    useState<ComparisonSort>('value-desc')
+  const comparisonListRef = useRef<HTMLDivElement>(null)
   const [hoveredBubble, setHoveredBubble] = useState<{
     name: string
     mcpr: number
@@ -76,11 +102,23 @@ export function DashboardNasionalPage() {
     COMPARISON_INDICATORS[0]
   const comparison = useMemo(
     () =>
-      rankedRegions(comparisonSlug, wilayah)
-        .filter((row) => row.value != null)
-        .slice(0, 5),
-    [comparisonSlug, wilayah],
+      sortComparisonRows(
+        rankedRegions(comparisonSlug, wilayah).filter((row) => row.value != null),
+        comparisonSort,
+      ),
+    [comparisonSlug, comparisonSort, wilayah],
   )
+  const comparisonScope =
+    wilayah.level === 'nasional'
+      ? `${comparison.length} provinsi`
+      : `${comparison.length} kabupaten/kota`
+  const comparisonSortLabel =
+    COMPARISON_SORTS.find((item) => item.id === comparisonSort)?.label ??
+    COMPARISON_SORTS[0].label
+
+  useEffect(() => {
+    comparisonListRef.current?.scrollTo({ top: 0 })
+  }, [comparisonSlug, comparisonSort, wilayah.label])
 
   const cards = nationalIndicators.map((item) => {
     const value =
@@ -430,7 +468,9 @@ export function DashboardNasionalPage() {
                 Perbandingan Antarwilayah
               </h3>
               <p className="mt-0.5 text-[11px] text-slate-400">
-                Pilih satu indikator untuk membandingkan lima wilayah tertinggi
+                {wilayah.level === 'nasional'
+                  ? 'Pilih satu indikator untuk membandingkan semua provinsi'
+                  : `Pilih satu indikator untuk membandingkan kabupaten/kota di ${wilayah.province.name}`}
               </p>
 
               <div
@@ -459,35 +499,67 @@ export function DashboardNasionalPage() {
                 })}
               </div>
 
-              <div className="relative mt-5">
-                <div className="pointer-events-none absolute inset-x-0 inset-y-0 pr-[48px]">
-                  <div className="absolute inset-y-0 left-0 border-l border-dashed border-slate-200" />
-                  <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-slate-200" />
-                  <div className="absolute inset-y-0 right-0 border-l border-dashed border-slate-200" />
-                </div>
+              <div
+                className="mt-3 flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Urutkan perbandingan antarwilayah"
+              >
+                {COMPARISON_SORTS.map((item) => {
+                  const active = item.id === comparisonSort
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setComparisonSort(item.id)}
+                      className={`rounded-[8px] border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? 'border-iq-navy bg-iq-navy text-white'
+                          : 'border-iq-line bg-white text-slate-500 hover:border-iq-blue/50 hover:text-iq-navy'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
 
-                <div className="relative space-y-3.5 py-1">
-                  {comparison.map((row) => {
-                    const width = Math.min(Math.max(row.value ?? 0, 0), 100)
-                    return (
-                      <div key={row.key} className="space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-[12px] leading-snug font-semibold text-iq-navy">
-                            {row.name}
-                          </span>
-                          <span className="shrink-0 text-[11.5px] font-bold tabular-nums text-iq-navy">
-                            {formatEstimasiPct(row.value)}
-                          </span>
+              <div className="relative mt-4">
+                <div
+                  ref={comparisonListRef}
+                  className="relative max-h-[360px] overflow-y-auto overscroll-contain pr-1"
+                  role="list"
+                  aria-label={`Perbandingan ${comparisonIndicator.label}`}
+                >
+                  <div className="pointer-events-none absolute inset-x-0 inset-y-0 pr-[48px]">
+                    <div className="absolute inset-y-0 left-0 border-l border-dashed border-slate-200" />
+                    <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-slate-200" />
+                    <div className="absolute inset-y-0 right-0 border-l border-dashed border-slate-200" />
+                  </div>
+
+                  <div className="relative space-y-3.5 py-1">
+                    {comparison.map((row) => {
+                      const width = Math.min(Math.max(row.value ?? 0, 0), 100)
+                      return (
+                        <div key={row.key} className="space-y-1" role="listitem">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-[12px] leading-snug font-semibold text-iq-navy">
+                              {row.name}
+                            </span>
+                            <span className="shrink-0 text-[11.5px] font-bold tabular-nums text-iq-navy">
+                              {formatEstimasiPct(row.value)}
+                            </span>
+                          </div>
+                          <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className={`h-full rounded-full ${comparisonIndicator.barClass}`}
+                              style={{ width: `${width}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className={`h-full rounded-full ${comparisonIndicator.barClass}`}
-                            style={{ width: `${width}%` }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
 
                 <div className="mt-2 flex justify-between pr-[48px] text-[10px] font-medium tabular-nums text-slate-400">
@@ -500,8 +572,8 @@ export function DashboardNasionalPage() {
 
             <div className="mt-5 border-t border-iq-line/70 pt-3">
               <p className="text-[10.5px] text-slate-400">
-                Lima wilayah {comparisonIndicator.label} tertinggi pada lingkup
-                terpilih · estimasi 2026.
+                {comparisonScope} · {comparisonIndicator.label} · urutan{' '}
+                {comparisonSortLabel.toLowerCase()} · estimasi 2026.
               </p>
             </div>
           </Card>
