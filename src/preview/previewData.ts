@@ -82,7 +82,7 @@ export const SUMBER_DATA_MODEL = 'Data Model'
 export const SUMBER_DATA_PK2025 = 'PK 2025'
 
 export const previewNav = [
-  { id: '01', label: 'Ringkasan Nasional', to: homePath },
+  { id: '01', label: 'Dashboard Utama', to: homePath },
   { id: '02', label: 'Peta Indikator', to: eksplorasiPath },
   { id: '03', label: 'Analisis Indikator', to: analisisPath },
   { id: '04', label: 'Profil Wilayah', to: profilPath },
