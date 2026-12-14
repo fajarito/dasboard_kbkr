@@ -1,16 +1,29 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  nationalIndicators,
-  simulatedProvinces,
+  estimasiKabupaten,
+  formatEstimasiPct,
+  indicatorBySlug,
+  kabupatenInProvince,
+  mapValuesForIndicator,
+  parseWilayahLabel,
+  rankedRegions,
+  statusChipFor,
+  trendForIndicator,
+  valueForWilayah,
+} from '../data/estimasi2026'
+import {
+  readStoredWilayahLabel,
   wilayahIndicators,
+  writeStoredWilayahLabel,
 } from './previewData'
 import { BlueLegendBar, PreviewIndonesiaMap } from './PreviewIndonesiaMap'
 import { PreviewModal, type PreviewModalKind } from './PreviewModals'
 import { PreviewShell } from './PreviewShell'
+import { eksplorasiPath, eksplorasiProvinsiPath, profilPath } from './paths'
+import { TrendPlot } from './TrendPlot'
 import {
   Card,
-  EmptyTrendPlot,
   FilterDropdown,
   SectionEyebrow,
   StatusChip,
@@ -25,83 +38,90 @@ export function AnalisisIndikatorPage() {
     wilayahIndicators[0].label
 
   const [selectedInd, setSelectedInd] = useState(initialIndicator)
-  const [periode, setPeriode] = useState('PK25')
-  const [wilayah, setWilayah] = useState('Nasional')
+  const [periode, setPeriode] = useState('Estimasi 2026')
+  const [wilayahLabel, setWilayahLabel] = useState(readStoredWilayahLabel)
   const [modal, setModal] = useState<PreviewModalKind>(null)
 
   const currentWilayahInd =
     wilayahIndicators.find(
-      (i) => i.label.toLowerCase() === selectedInd.toLowerCase()
+      (i) => i.label.toLowerCase() === selectedInd.toLowerCase(),
     ) ?? wilayahIndicators[0]
 
-  const matchingNational = nationalIndicators.find(
-    (n) => n.slug === currentWilayahInd.slug
+  const indicator = indicatorBySlug(currentWilayahInd.slug)
+  const wilayah = parseWilayahLabel(wilayahLabel)
+  const estimasiValue = valueForWilayah(indicator.slug, wilayah)
+  const pkValue =
+    wilayah.level === 'nasional'
+      ? indicator.national.pk['2025']
+      : wilayah.level === 'provinsi'
+        ? wilayah.province.pk2025[indicator.slug]
+        : wilayah.kabupaten.pk2025[indicator.slug]
+  const displayValue = periode === 'PK 2025' ? pkValue : estimasiValue
+  const chip = statusChipFor(indicator, displayValue ?? null)
+  const mapData = mapValuesForIndicator(indicator.slug, wilayah)
+  const trend = trendForIndicator(indicator.slug, wilayah)
+
+  const ranking = useMemo(
+    () => rankedRegions(indicator.slug, wilayah).slice(0, 8),
+    [indicator.slug, wilayah],
   )
 
-  const { valuesByCode, nameByCode } = useMemo(() => {
-    const vals: Record<number, number> = {}
-    const names: Record<number, string> = {}
-    for (const p of simulatedProvinces) {
-      vals[p.code] = p.demandSatisfied
-      names[p.code] = p.name
-    }
-    return { valuesByCode: vals, nameByCode: names }
-  }, [])
+  const coverageUniverse =
+    wilayah.level === 'nasional' ? estimasiKabupaten : kabupatenInProvince(wilayah.province.slug)
+  const covered = coverageUniverse.filter(
+    (kab) => kab.nilai2026[indicator.slug] != null,
+  ).length
+  const coveragePct = coverageUniverse.length
+    ? (covered / coverageUniverse.length) * 100
+    : 0
 
   const kpiCards = [
     {
-      label: 'Nilai rutin SIGA',
-      value: '—',
-      sub: 'Pelaporan fasilitas kesehatan belum terhubung',
-      status: 'belum' as const,
-      statusLabel: 'Belum tersedia',
-    },
-    {
-      label: 'Estimasi terkoreksi',
-      value: '—',
-      sub: 'Penyesuaian kelengkapan pelaporan',
-      status: 'belum' as const,
-      statusLabel: 'Belum tersedia',
-    },
-    {
-      label: 'Estimasi model',
-      value: '—',
-      sub: 'Pemodelan statistik SAE / Bayesian',
-      status: 'belum' as const,
-      statusLabel: 'Belum tersedia',
+      label: 'Estimasi 2026',
+      value: formatEstimasiPct(estimasiValue),
+      sub: `${indicator.caption} · ${wilayah.label}`,
+      status: statusChipFor(indicator, estimasiValue).status,
+      statusLabel: statusChipFor(indicator, estimasiValue).label,
     },
     {
       label: 'Tolok ukur PK25',
-      value: currentWilayahInd.pk25,
-      sub: 'Referensi nasional Pendataan Keluarga 2025',
-      status: matchingNational?.status ?? ('referensi' as const),
-      statusLabel: matchingNational?.statusLabel ?? 'Referensi PK25',
+      value: formatEstimasiPct(pkValue ?? null),
+      sub:
+        wilayah.level === 'nasional'
+          ? 'Referensi nasional Pendataan Keluarga 2025'
+          : 'Nilai PK 2025 pada wilayah terpilih',
+      status: pkValue == null ? ('belum' as const) : ('referensi' as const),
+      statusLabel: pkValue == null ? 'Data belum tersedia' : 'Referensi PK25',
+    },
+    {
+      label: 'Nilai ditampilkan',
+      value: formatEstimasiPct(displayValue ?? null),
+      sub: periode,
+      status: chip.status,
+      statusLabel: chip.label,
+    },
+    {
+      label: 'Cakupan estimasi kab/kota',
+      value: `${covered}`,
+      sub: `${coverageUniverse.length} kabupaten/kota pada lingkup terpilih`,
+      status: covered ? ('model' as const) : ('belum' as const),
+      statusLabel: covered ? 'Estimasi tersedia' : 'Data belum tersedia',
     },
   ]
 
-  const topRanking = useMemo(
-    () =>
-      [...simulatedProvinces]
-        .sort((a, b) => b.demandSatisfied - a.demandSatisfied)
-        .slice(0, 8),
-    []
-  )
-
   return (
     <PreviewShell>
-      {/* Header matching figma-analisis-indikator-1-top */}
       <div>
         <SectionEyebrow>Analisis mendalam</SectionEyebrow>
         <h1 className="mt-1 text-[25px] leading-tight font-extrabold tracking-tight text-iq-navy">
           Analisis Indikator
         </h1>
         <p className="mt-1 text-[12.5px] text-slate-500">
-          Perbandingan nilai rutin SIGA, estimasi model, tren historis, dan
-          sebaran antarwilayah untuk satu indikator terpilih.
+          Estimasi 2026, tolok ukur PK25, tren historis, dan sebaran antarwilayah
+          untuk satu indikator terpilih.
         </p>
       </div>
 
-      {/* Filter Bar */}
       <Card className="p-4!">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <FilterDropdown
@@ -116,13 +136,12 @@ export function AnalisisIndikatorPage() {
           />
           <FilterDropdown
             label="Wilayah"
-            value={wilayah}
+            value={wilayah.label}
             onClick={() => setModal('wilayah')}
           />
         </div>
       </Card>
 
-      {/* 4 Comparison KPI Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((k) => (
           <Card key={k.label} className="flex flex-col justify-between p-4!">
@@ -148,7 +167,6 @@ export function AnalisisIndikatorPage() {
         ))}
       </div>
 
-      {/* Trend + Spatial Distribution Row */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.1fr_1.35fr]">
         <Card className="flex flex-col">
           <div className="flex items-start justify-between gap-2">
@@ -156,17 +174,31 @@ export function AnalisisIndikatorPage() {
               <h2 className="text-[14.5px] font-bold text-iq-navy">
                 Tren historis indikator
               </h2>
-              <p className="mt-0.5 text-[11.5px] text-slate-400">
-                {currentWilayahInd.label} • SIGA rutin vs estimasi model vs PK25
-              </p>
+              <p className="mt-0.5 text-[11.5px] text-slate-400">{trend.caption}</p>
             </div>
-            <StatusChip status="belum" label="Belum tersedia" />
+            <StatusChip
+              status={trend.points.length >= 2 ? 'model' : 'belum'}
+              label={
+                trend.grain === 'window'
+                  ? 'Jendela observasi'
+                  : trend.points.length >= 2
+                    ? 'Seri tahunan'
+                    : 'Belum tersedia'
+              }
+            />
           </div>
 
           <div className="mt-4 flex-1">
-            <EmptyTrendPlot
-              message="Rangkaian waktu historis belum tersedia"
-              xLabel="Periode observasi sebanding"
+            <TrendPlot
+              series={[
+                {
+                  key: indicator.slug,
+                  label: indicator.label,
+                  points: trend.points,
+                },
+              ]}
+              emptyMessage="Rangkaian waktu historis belum tersedia"
+              xLabel={trend.grain === 'window' ? 'Jendela observasi' : 'Tahun'}
               heightClassName="h-[245px]"
             />
           </div>
@@ -179,24 +211,29 @@ export function AnalisisIndikatorPage() {
                 Sebaran geografis
               </h2>
               <p className="mt-0.5 text-[11.5px] text-slate-400">
-                Peta ilustratif tingkat provinsi • {currentWilayahInd.label}
+                Choropleth provinsi • {currentWilayahInd.label}
               </p>
             </div>
-            <StatusChip status="simulasi-amber" label="Simulasi" />
+            <StatusChip status="model" label="Estimasi 2026" />
           </div>
 
           <div className="mt-3 flex-1">
             <PreviewIndonesiaMap
               heightClassName="h-[240px]"
-              valuesByCode={valuesByCode}
-              nameByCode={nameByCode}
+              valuesByCode={mapData.valuesByCode}
+              nameByCode={mapData.nameByCode}
+              selectedCode={mapData.selectedCode}
             />
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <BlueLegendBar />
             <Link
-              to="/preview/eksplorasi"
+              to={
+                wilayah.level === 'nasional'
+                  ? eksplorasiPath
+                  : eksplorasiProvinsiPath(wilayah.province.slug)
+              }
               className="text-[11.5px] font-semibold text-iq-blue hover:underline"
             >
               Eksplorasi penuh →
@@ -205,7 +242,6 @@ export function AnalisisIndikatorPage() {
         </Card>
       </div>
 
-      {/* Bottom Row matching figma-analisis-indikator-2-bottom: Coverage + Ranking + Methodology */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1.45fr]">
         <div className="space-y-4">
           <Card>
@@ -217,19 +253,22 @@ export function AnalisisIndikatorPage() {
             </p>
 
             <div className="mt-4 flex items-baseline justify-between">
-              <span className="text-[24px] font-extrabold text-slate-300 tabular-nums">
-                — / 514
+              <span className="text-[24px] font-extrabold text-iq-navy tabular-nums">
+                {covered} / {coverageUniverse.length}
               </span>
               <span className="text-[11.5px] font-semibold text-slate-400">
                 kabupaten/kota
               </span>
             </div>
             <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-iq-bg">
-              <div className="h-full w-0 rounded-full bg-iq-blue" />
+              <div
+                className="h-full rounded-full bg-iq-blue"
+                style={{ width: `${coveragePct}%` }}
+              />
             </div>
             <p className="mt-2.5 text-[11.5px] leading-relaxed text-slate-500">
-              Audit kelengkapan pelaporan SIGA dan rentang ketidakpastian model
-              akan ditampilkan setelah integrasi pipeline pemodelan selesai.
+              Kabupaten/kota tanpa nilai estimasi 2026 ditampilkan sebagai data
+              belum tersedia.
             </p>
           </Card>
 
@@ -253,7 +292,7 @@ export function AnalisisIndikatorPage() {
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">Sumber rujukan</dt>
                 <dd className="text-right font-semibold text-iq-navy">
-                  PK25 • SIGA • Estimasi model
+                  {indicator.caption}
                 </dd>
               </div>
             </dl>
@@ -267,11 +306,12 @@ export function AnalisisIndikatorPage() {
                 Peringkat wilayah
               </h2>
               <p className="mt-0.5 text-[11.5px] text-slate-400">
-                Urutan provinsi berdasarkan nilai simulasi • bukan statistik
-                resmi
+                {wilayah.level === 'nasional'
+                  ? 'Urutan provinsi berdasarkan estimasi 2026'
+                  : `Kabupaten/kota di ${wilayah.province.name}`}
               </p>
             </div>
-            <StatusChip status="simulasi-amber" label="Simulasi" />
+            <StatusChip status="model" label="Estimasi 2026" />
           </div>
 
           <div className="mt-3 overflow-x-auto">
@@ -279,30 +319,26 @@ export function AnalisisIndikatorPage() {
               <thead>
                 <tr className="border-b border-iq-line text-[10.5px] font-bold tracking-[0.06em] text-slate-400 uppercase">
                   <th className="py-2 pr-3">#</th>
-                  <th className="py-2 pr-3">Provinsi</th>
-                  <th className="py-2 pr-3 text-right">Demand Satisfied</th>
-                  <th className="py-2 pr-3 text-right">mCPR</th>
+                  <th className="py-2 pr-3">Wilayah</th>
+                  <th className="py-2 pr-3 text-right">{indicator.label}</th>
                   <th className="py-2 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-iq-line/60">
-                {topRanking.map((p, idx) => (
-                  <tr key={p.code} className="hover:bg-iq-bg/60">
+                {ranking.map((row, idx) => (
+                  <tr key={row.key} className="hover:bg-iq-bg/60">
                     <td className="py-2.5 pr-3 font-bold text-slate-400 tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
                     </td>
                     <td className="py-2.5 pr-3 font-semibold text-iq-navy">
-                      {p.name}
+                      {row.name}
                     </td>
                     <td className="py-2.5 pr-3 text-right font-bold text-iq-navy tabular-nums">
-                      {p.demandSatisfied.toFixed(1).replace('.', ',')}%
-                    </td>
-                    <td className="py-2.5 pr-3 text-right text-slate-600 tabular-nums">
-                      {p.mcpr.toFixed(1).replace('.', ',')}%
+                      {formatEstimasiPct(row.value)}
                     </td>
                     <td className="py-2.5 text-right">
                       <Link
-                        to="/preview/profil"
+                        to={row.href ?? profilPath}
                         className="font-semibold text-iq-blue hover:underline"
                       >
                         Profil →
@@ -323,8 +359,17 @@ export function AnalisisIndikatorPage() {
         onSelectIndicator={setSelectedInd}
         selectedPeriode={periode}
         onSelectPeriode={setPeriode}
-        selectedWilayah={wilayah}
-        onSelectWilayah={setWilayah}
+        selectedWilayah={wilayah.label}
+        onSelectWilayah={(value) => {
+          const next = parseWilayahLabel(value)
+          const label =
+            next.level === 'kabupaten'
+              ? `${next.label}, ${next.province.name}`
+              : next.label
+          writeStoredWilayahLabel(label)
+          setWilayahLabel(label)
+        }}
+        indicatorSlug={indicator.slug}
       />
     </PreviewShell>
   )

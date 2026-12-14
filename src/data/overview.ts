@@ -160,33 +160,33 @@ export const comparisonBars = [
 export const coverageBands = mcprCoverageBands()
 
 export const navItems = [
-  { id: 'overview', label: 'Overview', to: '/' },
+  { id: 'overview', label: 'Overview', to: '/klasik' },
   {
     id: 'indikator',
     label: '12 Indikator',
     to: '/indikator/mcpr',
     matchPrefix: '/indikator',
   },
-  { id: 'service', label: 'Service Statistics', to: '/#service' },
+  { id: 'service', label: 'Service Statistics', to: '/klasik#service' },
   {
     id: 'input',
     label: 'Kapasitas & Kemitraan',
     section: 'INPUT',
-    to: '/#input',
+    to: '/klasik#input',
   },
   {
     id: 'proses',
     label: 'Aktivitas Layanan',
     section: 'PROSES',
-    to: '/#proses',
+    to: '/klasik#proses',
   },
   {
     id: 'output',
     label: 'Hasil Pelayanan',
     section: 'OUTPUT',
-    to: '/#output',
+    to: '/klasik#output',
   },
   { id: 'peta', label: 'Peta Capaian', to: '/peta', matchPrefix: '/peta' },
-  { id: 'wilayah', label: 'Wilayah Prioritas', to: '/#wilayah' },
-  { id: 'data', label: 'Data & Sumber', to: '/#data' },
+  { id: 'wilayah', label: 'Wilayah Prioritas', to: '/klasik#wilayah' },
+  { id: 'data', label: 'Data & Sumber', to: '/klasik#data' },
 ] as const

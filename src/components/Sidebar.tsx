@@ -46,8 +46,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {navItems.map((item) => {
             const active =
-              item.to === '/'
-                ? location.pathname === '/'
+              item.to === '/klasik'
+                ? location.pathname === '/klasik'
                 : 'matchPrefix' in item &&
                     typeof item.matchPrefix === 'string'
                   ? location.pathname.startsWith(item.matchPrefix)

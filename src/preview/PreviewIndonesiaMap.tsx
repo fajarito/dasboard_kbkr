@@ -77,6 +77,13 @@ export function PreviewIndonesiaMap({
   const valuesRef = useRef(valuesByCode)
   const namesRef = useRef(nameByCode)
   const onSelectRef = useRef(onSelectProvince)
+  const selectedRef = useRef(selectedCode)
+  const joinedRef = useRef<{
+    features: Array<{
+      properties?: { provinceCode?: number }
+      geometry?: { type: string; coordinates: unknown }
+    }>
+  } | null>(null)
 
   const [ready, setReady] = useState(false)
   const [hovered, setHovered] = useState<{
@@ -88,6 +95,7 @@ export function PreviewIndonesiaMap({
   valuesRef.current = valuesByCode
   namesRef.current = nameByCode
   onSelectRef.current = onSelectProvince
+  selectedRef.current = selectedCode
 
   const fillExpression = useMemo(
     () => buildBlueExpression(valuesByCode, selectedCode),
@@ -128,6 +136,8 @@ export function PreviewIndonesiaMap({
           ),
         }
 
+        joinedRef.current = joined
+
         map = new MapLibreMap({
           container: containerRef.current,
           style: {
@@ -154,19 +164,22 @@ export function PreviewIndonesiaMap({
         })
         mapRef.current = map
 
-        const fitIndonesia = () => {
+        const fitView = () => {
           if (!map) return
           map.resize()
-          map.fitBounds(
-            [
-              [94.8, -11.1],
-              [141.1, 6.0],
-            ],
-            {
-              padding: { top: 14, right: 18, bottom: 14, left: 18 },
-              duration: 0,
-            },
+          const selected = selectedRef.current
+          const feature = joinedRef.current?.features.find(
+            (item) => Number(item.properties?.provinceCode) === selected,
           )
+          const bounds = feature ? geometryBounds(feature.geometry) : null
+          map.fitBounds(bounds ?? [
+            [94.8, -11.1],
+            [141.1, 6.0],
+          ], {
+            padding: { top: 14, right: 18, bottom: 14, left: 18 },
+            duration: 0,
+            maxZoom: selected != null ? 6.4 : 5.2,
+          })
         }
 
         map.on('load', () => {
@@ -204,9 +217,9 @@ export function PreviewIndonesiaMap({
               ],
             },
           })
-          fitIndonesia()
+          fitView()
           requestAnimationFrame(() => {
-            if (active) fitIndonesia()
+            if (active) fitView()
           })
           setReady(true)
         })
@@ -269,7 +282,7 @@ export function PreviewIndonesiaMap({
 
         const ro = new ResizeObserver(() => {
           if (active && map && map.loaded()) {
-            fitIndonesia()
+            fitView()
           }
         })
         if (containerRef.current) ro.observe(containerRef.current)
@@ -292,7 +305,19 @@ export function PreviewIndonesiaMap({
     const map = mapRef.current
     if (!map || !ready || !map.getLayer('iq-province-fill')) return
     map.setPaintProperty('iq-province-fill', 'fill-color', fillExpression as never)
-  }, [fillExpression, ready])
+    const feature = joinedRef.current?.features.find(
+      (item) => Number(item.properties?.provinceCode) === selectedCode,
+    )
+    const bounds = feature ? geometryBounds(feature.geometry) : null
+    map.fitBounds(bounds ?? [
+      [94.8, -11.1],
+      [141.1, 6.0],
+    ], {
+      padding: { top: 14, right: 18, bottom: 14, left: 18 },
+      duration: 350,
+      maxZoom: selectedCode != null ? 6.4 : 5.2,
+    })
+  }, [fillExpression, ready, selectedCode])
 
   return (
     <div
@@ -336,6 +361,33 @@ export function PreviewIndonesiaMap({
       ) : null}
     </div>
   )
+}
+
+function geometryBounds(
+  geometry: { type: string; coordinates: unknown } | undefined,
+): [[number, number], [number, number]] | null {
+  if (!geometry) return null
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  const walk = (node: unknown) => {
+    if (!Array.isArray(node)) return
+    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+      minX = Math.min(minX, node[0])
+      minY = Math.min(minY, node[1])
+      maxX = Math.max(maxX, node[0])
+      maxY = Math.max(maxY, node[1])
+      return
+    }
+    for (const child of node) walk(child)
+  }
+  walk(geometry.coordinates)
+  if (!Number.isFinite(minX)) return null
+  return [
+    [minX, minY],
+    [maxX, maxY],
+  ]
 }
 
 export function BlueLegendBar() {
