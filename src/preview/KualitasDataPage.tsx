@@ -92,7 +92,7 @@ export function KualitasDataPage() {
       <div>
         <SectionEyebrow>Tata kelola &amp; keandalan</SectionEyebrow>
         <h1 className="mt-1 text-[25px] leading-tight font-extrabold tracking-tight text-iq-navy">
-          Kualitas Data &amp; Kesiapan Model
+          Metadata Indikator
         </h1>
         <p className="mt-1 text-[12.5px] text-slate-500">
           Kesiapan publikasi 12 indikator dan kelengkapan estimasi 2026 di{' '}

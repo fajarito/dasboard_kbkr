@@ -172,17 +172,15 @@ export function DashboardNasionalPage() {
         : 'Cakupan kabupaten/kota'
 
   return (
-    <PreviewShell variant="topnav">
+    <PreviewShell>
       <div className="space-y-4">
         <div className="space-y-1.5">
           <SectionEyebrow>{eyebrow}</SectionEyebrow>
           <h1 className="max-w-3xl text-[26px] leading-[1.2] font-extrabold tracking-tight text-iq-navy sm:text-[29px]">
-            Indikator Prioritas Program Keluarga Berencana dan Kesehatan
-            Reproduksi
+            Ringkasan Nasional
           </h1>
           <p className="text-[13px] text-slate-500">
-            Capaian 12 indikator program keluarga berencana dan kesehatan
-            reproduksi · {wilayah.label}.
+            Capaian 12 indikator prioritas KBKR · {wilayah.label}.
           </p>
         </div>
 
